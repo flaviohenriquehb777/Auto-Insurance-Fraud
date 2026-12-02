@@ -228,11 +228,11 @@ uv run jupytext --to notebook --execute notebooks/clean/06_consolidado.py -o 06_
 | Células | **30** (22 código + 8 markdown) |
 | Células com erro | **0** |
 | Campos do Quadro impressos | **24 de 24** |
-| Tempo real de execução | **79,20 s** |
+| Tempo real de execução | **58,60 s** |
 | Contrato na fronteira (payload inválido) | `1 erro` listado → `pontuar_lote RECUSOU o lote inteiro (fail closed)` |
 | Conferência do valor da política | `TP=201`, `periciados=900`, precisão 22,33%, **R$ 3.731.700,00**, `confere=True` |
 | Hash do `.joblib` | `65c7eb5e…bb10a3` |
-| MLOps remoto | Tasks das Fases 4/5 criadas e campeão publicado como `OutputModel`; uploads de arquivos temporários aguardaram correção síncrona |
+| MLOps remoto | Tasks das Fases 4/5 e consolidado publicados; métricas e artefatos enviados sem falhas; campeão registrado como `OutputModel` |
 
 ### Divergências honestas — três números que não "fecham" ao pé da letra
 
@@ -253,7 +253,7 @@ Registradas dentro do próprio notebook, porque **procedência distinta não é 
 |---|---|
 | Roda de ponta a ponta **sem credencial** | **atendido** — o MLOps degrada para `sqlite:///mlflow.db`; o `try/except` prova a degradação |
 | Imprime os **24 números** do Quadro | **atendido** — 24/24 campos impressos |
-| Mede e registra o **tempo real** | **atendido** — **79,20 s** |
+| Mede e registra o **tempo real** | **atendido** — **58,60 s** |
 | Contrato recusa dado inválido (saída real) | **atendido** — `RECUSOU o lote inteiro (fail closed)` |
 
 ***
@@ -272,9 +272,8 @@ notebook usa — o CSV `reports/tabelas/avaliacao_quadro_respostas.csv` —, de 
 | [tests/test_relatorio.py](../tests/test_relatorio.py) | 6 testes: leitura do CSV, agrupamento em 5 partes e estrutura do documento. |
 | `Relatorio_Quilha_Fraude.docx` (raiz) | **Entregável** gerado (ignorado pelo Git via `/*.docx`). |
 
-```bash
-# O pacote vive em src/ (não instalado como pacote): PYTHONPATH resolve o import.
-$env:PYTHONPATH="src"; uv run python -m quilha.relatorio
+```powershell
+uv run python -m quilha.relatorio
 # -> Relatório gerado: Relatorio_Quilha_Fraude.docx
 ```
 
@@ -323,17 +322,16 @@ passam a dizer exatamente o mesmo.
 
 ## Parte 5 — Verificação final e encerramento documental · CONCLUÍDA
 
-A execução autenticada criou a Task `e593436c4acf43d58903777de0aadaf0`, mas a métrica da Fase 6
-não foi enviada: uma variável de resultado foi sobrescrita pelo loop de SHAP antes da chamada de
-logging. A causa foi corrigida em `notebooks/clean/06_consolidado.py`. Também foi corrigida a
-remoção prematura de arquivos temporários antes do fim dos uploads ClearML; a próxima execução
-autenticada confirmará ambas as correções. O smoke test separado já confirmou o envio de uma métrica
-e um artefato.
+A execução autenticada final reutilizou a Task `e593436c4acf43d58903777de0aadaf0` e registrou as
+métricas da Fase 6 sem erro. As Tasks das Fases 4 e 5 também foram criadas com os arquivos
+temporários enviados de forma síncrona, sem avisos de upload ignorado. O smoke test confirmou
+separadamente uma métrica e um artefato.
 
 ```text
 Smoke test: Task 037ddf480c7040ed854b49110d1bfbdf
 Métrica: smoke_test = 1
 Artefato: smoke_test_artifact
+Consolidado: run MLOps registrada (clearml:e593436c4acf43d58903777de0aadaf0)
 ```
 
 ### Evidências finais
@@ -341,9 +339,9 @@ Artefato: smoke_test_artifact
 | Verificação | Resultado observado |
 |---|---|
 | `uv run ruff check src tests` | `All checks passed!` |
-| `uv run pytest -q` | **172 passed in 17.07s** |
-| Notebook consolidado executado | **30 células** (22 código), **0 erros**, **24/24** respostas conferidas; **58,47 s** |
-| Tracking remoto | 2 Tasks na Fase 4, 2 na Fase 5 e Task criada no consolidado; campeão publicado como `OutputModel`; métricas/artefatos temporários aguardando reexecução |
+| `uv run pytest -q` | **173 passed in 17.23s** |
+| Notebook consolidado executado | **30 células** (22 código), **0 erros**, **24/24** respostas conferidas; **58,60 s** |
+| Tracking remoto | 2 Tasks na Fase 4, 2 na Fase 5 e 1 no consolidado; métricas e artefatos confirmados; campeão como `OutputModel` |
 | Fallback do MLOps | Rota sem credenciais coberta por teste; usa SQLite local (`mlflow.db`) |
 | Conferência CSV → `.ipynb` → `.docx` | **24** respostas, 5 partes, tabela com 25 linhas, **0 ausentes** em ambos |
 | Smoke test visual local | App abriu na fila de demonstração e na tela de valor; interface exibiu moeda em pt-BR |
@@ -394,9 +392,10 @@ trabalho subsequente.
 | Secrets | vazio (o app não usa credenciais) |
 | URL pública | **https://quilha-triagem.streamlit.app/** |
 
-O Cloud detectou o `uv.lock` (prioridade máxima sobre `pyproject.toml`) e instalou as ~188
-dependências via `uv sync`. O `app.py` na raiz injeta `src/` no `sys.path`, então o pacote
-`quilha` é importável sem `PYTHONPATH`. Nenhum `requirements.txt` foi necessário.
+O Cloud detectou o `uv.lock` (prioridade máxima sobre `pyproject.toml`) e instalou as dependências
+via `uv sync`. O projeto agora declara o empacotamento `src` no `pyproject.toml`; o lançador
+`app.py` também mantém um fallback de importação para execução direta do checkout. Nenhum
+`requirements.txt` foi necessário.
 
 **Smoke test no ambiente publicado (evidência real):**
 
@@ -434,6 +433,6 @@ Os arquivos de teste sintéticos (`data/raw/lote_teste_uat.csv` e
 | 0 | Reconciliação e decisão pendente | **concluída** — Ramo A |
 | 1 | Blindagem da fronteira (camadas 2 e 3 da vírgula) | **concluída** — contrato + monitor, 49 testes |
 | 2 | O app de triagem (Streamlit) | **concluída** — 3 telas, 20 testes, 126 na suíte |
-| 3 | O notebook consolidado único | **concluída** — 30 células, 0 erros, 24/24 campos, 58,47 s |
+| 3 | O notebook consolidado único | **concluída** — 30 células, 0 erros, 24/24 campos, 58,60 s |
 | 4 | O resumo executivo `.docx` | **concluída** — 5 partes + Quadro, `0` ausentes nos dois lados, 6 testes |
-| 5 | Verificação final e encerramento | **concluída documentalmente** — Ruff verde, 172 testes, entregáveis conferidos; app publicado em https://quilha-triagem.streamlit.app/; UAT concluído (5 cenários OK) |
+| 5 | Verificação final e encerramento | **concluída documentalmente** — Ruff verde, 173 testes, entregáveis conferidos; app publicado em https://quilha-triagem.streamlit.app/; UAT concluído (5 cenários OK) |

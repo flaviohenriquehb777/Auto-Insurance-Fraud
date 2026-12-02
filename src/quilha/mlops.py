@@ -203,6 +203,16 @@ class Registro:
     clearml: Any | None = None
     pipeline_objeto: Any | None = None
 
+    @property
+    def referencia_tracking(self) -> str | None:
+        """Devolve um identificador de run explícito quanto ao backend."""
+        if self.clearml is not None:
+            id_tarefa = getattr(self.clearml, "id", None)
+            return f"clearml:{id_tarefa}" if id_tarefa else None
+        if self.run_id:
+            return f"mlflow:{self.run_id}"
+        return None
+
     def log_parametros(self, parametros: dict) -> None:
         if not self.ativa:
             return

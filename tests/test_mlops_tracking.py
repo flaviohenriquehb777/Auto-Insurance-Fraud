@@ -21,6 +21,7 @@ class _TarefaFake:
     """Task do ClearML mínima, suficiente para exercitar a injeção do `Registro`."""
 
     def __init__(self) -> None:
+        self.id = "task-teste"
         self.logger = _LoggerFake()
         self.parametros: list[dict] = []
         self.artefatos: list[tuple[str, str, bool, bool]] = []
@@ -89,6 +90,7 @@ def test_registro_escreve_na_task_clearml() -> None:
     tarefa = _TarefaFake()
     registro = mlops.Registro(ativa=True, uri="clearml:teste", clearml=tarefa)
 
+    assert registro.referencia_tracking == "clearml:task-teste"
     registro.log_parametros({"capacidade": 900})
     registro.log_metricas({"roc_auc": 0.5}, prefixo="cv_")
     registro.log_artefato("reports/figures/05_01.png")
@@ -97,6 +99,17 @@ def test_registro_escreve_na_task_clearml() -> None:
     assert tarefa.logger.chamadas[0]["series"] == "cv_roc_auc"
     assert tarefa.logger.chamadas[0]["value"] == 0.5
     assert tarefa.artefatos == [("05_01.png", "reports/figures/05_01.png", True, False)]
+
+
+def test_referencia_tracking_identifica_backend() -> None:
+    registro_mlflow = mlops.Registro(
+        ativa=True,
+        uri="sqlite:///mlflow.db",
+        run_id="run-teste",
+    )
+
+    assert registro_mlflow.referencia_tracking == "mlflow:run-teste"
+    assert mlops.Registro(ativa=False, uri="sem-mlflow").referencia_tracking is None
 
 
 def test_uploads_temporarios_esperam_conclusao() -> None:
