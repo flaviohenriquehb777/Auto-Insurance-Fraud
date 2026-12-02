@@ -41,8 +41,8 @@ stages:
       size: 46477
     - path: src/quilha/estagios.py
       hash: md5
-      md5: 7299d69b3797b015e7f5c66c561b3456
-      size: 6172
+      md5: 22b9eeccb39e0f013c548cf8fae94e7e
+      size: 6010
     outs:
     - path: reports/metricas/avaliacao.json
       hash: md5

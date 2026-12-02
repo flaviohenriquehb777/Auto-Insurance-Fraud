@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Detecção de fraude em sinistros de automóvel com priorização da fila de perícia — Quilha Seguros"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Flávio Henrique Barbosa" }]
 dependencies = [
     "pandas>=2.2.3",
@@ -24,6 +25,10 @@ dependencies = [
     "streamlit>=1.67.0",
 ]
 
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [dependency-groups]
 dev = [
     "pytest>=8.3.0",
@@ -39,6 +44,9 @@ mlops = [
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.ruff]
 line-length = 100

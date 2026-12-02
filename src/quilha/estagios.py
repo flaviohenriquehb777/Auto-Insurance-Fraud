@@ -1,11 +1,10 @@
 """Estágios do pipeline DVC — a cadeia que o `dvc repro` executa.
 
-Por que este módulo existe
---------------------------
-O pacote `quilha` **não** é instalado no ambiente virtual: o projeto roda com
-`PYTHONPATH=src` (o mesmo contrato do `app.py` da raiz e do `pytest`). Para o DVC
-executar as etapas em qualquer sistema operacional, o `PYTHONPATH` é declarado em
-`dvc.env` e carregado por `uv run --env-file dvc.env` — ver `dvc.yaml`.
+Execução
+--------
+O pacote `quilha` é instalado em modo editável por `uv sync`. As etapas do DVC carregam
+`dvc.env` via `uv run --env-file dvc.env` para preservar o fallback explícito de importação
+do checkout — ver `dvc.yaml`.
 
 O que o pipeline reproduz
 -------------------------
