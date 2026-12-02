@@ -232,7 +232,7 @@ uv run jupytext --to notebook --execute notebooks/clean/06_consolidado.py -o 06_
 | Contrato na fronteira (payload inválido) | `1 erro` listado → `pontuar_lote RECUSOU o lote inteiro (fail closed)` |
 | Conferência do valor da política | `TP=201`, `periciados=900`, precisão 22,33%, **R$ 3.731.700,00**, `confere=True` |
 | Hash do `.joblib` | `65c7eb5e…bb10a3` |
-| MLOps (sem degradação neste ambiente) | credenciais presentes → run real; `log_metricas` levantou `TypeError`, **capturado** — o notebook seguiu sem quebrar |
+| MLOps remoto | Tasks das Fases 4/5 criadas e campeão publicado como `OutputModel`; uploads de arquivos temporários aguardaram correção síncrona |
 
 ### Divergências honestas — três números que não "fecham" ao pé da letra
 
@@ -323,13 +323,17 @@ passam a dizer exatamente o mesmo.
 
 ## Parte 5 — Verificação final e encerramento documental · CONCLUÍDA
 
-A verificação fecha os artefatos, o código e a documentação da Fase 6. A execução mais recente
-do notebook ocorreu **sem credenciais do ClearML**; o aviso abaixo confirma a degradação local, sem
-interromper o fluxo:
+A execução autenticada criou a Task `e593436c4acf43d58903777de0aadaf0`, mas a métrica da Fase 6
+não foi enviada: uma variável de resultado foi sobrescrita pelo loop de SHAP antes da chamada de
+logging. A causa foi corrigida em `notebooks/clean/06_consolidado.py`. Também foi corrigida a
+remoção prematura de arquivos temporários antes do fim dos uploads ClearML; a próxima execução
+autenticada confirmará ambas as correções. O smoke test separado já confirmou o envio de uma métrica
+e um artefato.
 
 ```text
-Credenciais do ClearML ausentes (CLEARML_API_ACCESS_KEY/SECRET_KEY):
-gravando as runs localmente em `mlflow.db`, na raiz do projeto. O treino segue normalmente.
+Smoke test: Task 037ddf480c7040ed854b49110d1bfbdf
+Métrica: smoke_test = 1
+Artefato: smoke_test_artifact
 ```
 
 ### Evidências finais
@@ -337,9 +341,10 @@ gravando as runs localmente em `mlflow.db`, na raiz do projeto. O treino segue n
 | Verificação | Resultado observado |
 |---|---|
 | `uv run ruff check src tests` | `All checks passed!` |
-| `uv run pytest -q` | **133 passed in 19.87s** |
-| Notebook consolidado executado | **30 células** (22 código), **0 erros**, **24/24** respostas conferidas; **79,20 s** |
-| Fallback do MLOps | Credenciais ausentes; SQLite local; execução terminou normalmente |
+| `uv run pytest -q` | **172 passed in 17.07s** |
+| Notebook consolidado executado | **30 células** (22 código), **0 erros**, **24/24** respostas conferidas; **58,47 s** |
+| Tracking remoto | 2 Tasks na Fase 4, 2 na Fase 5 e Task criada no consolidado; campeão publicado como `OutputModel`; métricas/artefatos temporários aguardando reexecução |
+| Fallback do MLOps | Rota sem credenciais coberta por teste; usa SQLite local (`mlflow.db`) |
 | Conferência CSV → `.ipynb` → `.docx` | **24** respostas, 5 partes, tabela com 25 linhas, **0 ausentes** em ambos |
 | Smoke test visual local | App abriu na fila de demonstração e na tela de valor; interface exibiu moeda em pt-BR |
 | Favicon | Servido pelo Streamlit a partir de `assets/brand/favicon.png` |
@@ -429,6 +434,6 @@ Os arquivos de teste sintéticos (`data/raw/lote_teste_uat.csv` e
 | 0 | Reconciliação e decisão pendente | **concluída** — Ramo A |
 | 1 | Blindagem da fronteira (camadas 2 e 3 da vírgula) | **concluída** — contrato + monitor, 49 testes |
 | 2 | O app de triagem (Streamlit) | **concluída** — 3 telas, 20 testes, 126 na suíte |
-| 3 | O notebook consolidado único | **concluída** — 30 células, 0 erros, 24/24 campos, 79,20 s |
+| 3 | O notebook consolidado único | **concluída** — 30 células, 0 erros, 24/24 campos, 58,47 s |
 | 4 | O resumo executivo `.docx` | **concluída** — 5 partes + Quadro, `0` ausentes nos dois lados, 6 testes |
-| 5 | Verificação final e encerramento | **concluída documentalmente** — Ruff verde, 133 testes, entregáveis conferidos; app publicado em https://quilha-triagem.streamlit.app/; UAT concluído (5 cenários OK) |
+| 5 | Verificação final e encerramento | **concluída documentalmente** — Ruff verde, 172 testes, entregáveis conferidos; app publicado em https://quilha-triagem.streamlit.app/; UAT concluído (5 cenários OK) |

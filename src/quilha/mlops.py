@@ -236,7 +236,9 @@ class Registro:
         if self.clearml is not None:
             with contextlib.suppress(Exception):
                 self.clearml.upload_artifact(
-                    name=Path(caminho).name, artifact_object=str(caminho)
+                    name=Path(caminho).name,
+                    artifact_object=str(caminho),
+                    wait_on_upload=True,
                 )
         elif self.mlflow is not None:
             self.mlflow.log_artifact(str(caminho))
@@ -252,7 +254,11 @@ class Registro:
             )
             if self.clearml is not None:
                 with contextlib.suppress(Exception):
-                    self.clearml.upload_artifact(name=nome, artifact_object=str(destino))
+                    self.clearml.upload_artifact(
+                        name=nome,
+                        artifact_object=str(destino),
+                        wait_on_upload=True,
+                    )
             elif self.mlflow is not None:
                 self.mlflow.log_artifact(str(destino))
 
@@ -281,7 +287,11 @@ class Registro:
                 destino = Path(tmp) / "pipeline.joblib"
                 joblib.dump(pipeline, destino)
                 with contextlib.suppress(Exception):
-                    self.clearml.upload_artifact(name="pipeline", artifact_object=str(destino))
+                    self.clearml.upload_artifact(
+                        name="pipeline",
+                        artifact_object=str(destino),
+                        wait_on_upload=True,
+                    )
             self.pipeline_objeto = pipeline
             return "pipeline"
 

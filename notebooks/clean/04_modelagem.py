@@ -30,7 +30,7 @@ SEED = 42
 warnings.filterwarnings("ignore", message="IProgress not found")
 warnings.filterwarnings("ignore", message="Saving scikit-learn models in the pickle or cloudpickle format")
 warnings.filterwarnings("ignore", message="Failed to resolve installed pip version")
-warnings.filterwarnings("ignore", message="Credenciais do MLflow ausentes")
+warnings.filterwarnings("ignore", message="Credenciais do ClearML ausentes")
 
 
 def localizar_raiz(inicio: Path) -> Path:
