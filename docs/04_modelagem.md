@@ -38,7 +38,8 @@ PR AUC tem como referência a prevalência da base (2,47%), não 0,5. A acuráci
 usada para selecionar modelos. As métricas dos cinco primeiros baselines vêm de runs
 anteriores; como a run histórica da Regra Atual não persistiu os scores CV, essa linha
 foi recalculada com o mesmo `StratifiedKFold`, `SEED=42` e `k=720`, sem usar o holdout.
-Tabela completa e IDs: [`parte2_cv_seis_modelos.csv`](../reports/tabelas/parte2_cv_seis_modelos.csv).
+A coluna `tracking_id` da [`tabela completa`](../reports/tabelas/parte2_cv_seis_modelos.csv)
+indica a origem do identificador (`mlflow:` ou `clearml:`).
 
 ## 3. Busca e escolha do campeão
 
@@ -187,9 +188,9 @@ e [`parte5_shap_local_legitimo_topo.png`](../reports/figures/parte5_shap_local_l
 - A comparação de `predict_proba` antes e depois de `salvar_pipeline`/`carregar_pipeline`
   resultou em diferença máxima `0`.
 - Na execução remota validada, `credenciais_presentes()` retornou `True` e o notebook criou
-  as Tasks `d638bdb1dc1a44048878fb8790a79bf3` e
-  `3522ccf40e464ac0bcf7624191625253` no ClearML. A mesma execução publicou o campeão como
-  `OutputModel` (`06456d1af5a54a18a830a451f2dba378`) com alias `champion`.
+  as Tasks `e52bf610796446bfbaf6f5ba35877f82` e
+  `87581290867b461c9e64062ac004b4ba` no ClearML. A mesma execução publicou o campeão como
+  `OutputModel` (`e72444c505d645cdbc57b9d224f6ba24`) com alias `champion`.
 - O hash do Pipeline versionado permaneceu idêntico após a execução:
   `65c7eb5ea1325f4911f9223fa3bf1d2f7aec909e77a30865a47f25a837bb10a3`.
 - O fallback local continua disponível: sem as credenciais, o logger usa o SQLite do MLflow;
@@ -199,10 +200,10 @@ e [`parte5_shap_local_legitimo_topo.png`](../reports/figures/parte5_shap_local_l
 - A execução local anterior no MLflow registrou o Pipeline completo. Run de integração:
   `e4237e7b4ce747679b76181c648b3e06`; URI retornada:
   `models:/m-1d80792f1207493eaa934077974c3cf6`.
-- As nove runs da Parte 5 viram **Tasks** do projeto `Auto-Insurance-Fraud` no modo remoto
-  (ClearML); o modelo `quilha-fraude-campeao` é publicado como `OutputModel` com a tag
-  `alias=champion`. No modo local, o registro fica no Model Registry do MLflow, no
-  `mlflow.db`.
+- As buscas custosas anteriores das Partes 3 a 5 foram consumidas das tabelas versionadas e não
+  foram reexecutadas nesta migração. Cada novo `contexto_run` cria uma **Task** no projeto
+  `Auto-Insurance-Fraud`; o campeão desta execução saiu como `OutputModel` com a tag
+  `alias=champion`. No modo local, o registro fica no Model Registry do MLflow, em `mlflow.db`.
 - O notebook não contém caminhos absolutos e obtém a raiz subindo até `pyproject.toml`.
   As tabelas e figuras das buscas anteriores são lidas de caminhos relativos à raiz.
 
@@ -210,7 +211,7 @@ e [`parte5_shap_local_legitimo_topo.png`](../reports/figures/parte5_shap_local_l
 
 | Experimento | Runs de referência |
 |---|---|
-| CV dos seis baselines | IDs em `parte2_cv_seis_modelos.csv`; revalidação da Regra Atual: `8ad86787c00840d68584d9a412d57e64` |
+| CV dos seis baselines | IDs em `parte2_cv_seis_modelos.csv`; revalidação da Regra Atual: `clearml:e52bf610796446bfbaf6f5ba35877f82` |
 | Vencedores da Parte 3 | Árvore `e048f69c2e9e4757a6bf3c43d990d306`; LightGBM `c8f552b0098d4586b0085ef5a6715448`; RF `e7acb2dc9e194b15bd8d598cbb26e67d`; XGBoost `e328a1ee316d449d924bc7feee6817ef` |
 | Custo 31:1, Parte 5 | Runs de família registrados em `parte5_custo31_familias.csv` |
 | Robustez, Parte 5 | Cinco runs registrados em `parte5_sementes_campeao.csv`; a seed 42 local é `ee85557fcb394acab8f13aca63d50da2` |

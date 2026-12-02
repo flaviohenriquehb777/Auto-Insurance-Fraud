@@ -462,7 +462,7 @@ próximo passo."**
 | 0 | Reconciliação e decisão pendente (ramo do gerente) | **concluída** — Ramo A (sem re-treino) |
 | 1 | Blindagem da fronteira (camadas 2 e 3 da vírgula) | **concluída** — contrato + monitor, 49 testes |
 | 2 | O app de triagem (Streamlit) | **concluída** — 3 telas, 20 testes, 126 na suíte |
-| 3 | O notebook consolidado único | **concluída** — `06_consolidado.ipynb`, 30 células, 0 erros, 24/24 campos do Quadro, 79,20 s |
+| 3 | O notebook consolidado único | **concluída** — `06_consolidado.ipynb`, 30 células, 0 erros, 24/24 campos do Quadro, 58,60 s |
 | 4 | O resumo executivo `.docx` | **concluída** — `Relatorio_Quilha_Fraude.docx`, 5 partes + Quadro (24 campos), `0` ausentes no `.ipynb`/`.docx`, `python-docx` no `dev` |
 | 5 | Verificação final e encerramento | **concluída documentalmente** — Ruff verde, 133 testes, notebook e `.docx` conferidos; aceite visual e publicação pendentes |
 

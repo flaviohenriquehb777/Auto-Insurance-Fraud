@@ -12,7 +12,7 @@ pergunta,campo,resposta
 2,Taxa e nº por valor reclamado: até 10 · 10–20 · 20–30 · 30–40 · 40–50 · 50–60 · +60 mil,"até 10 mil: 38.954 sinistros (1,10% de fraude) · 10 a 20: 8.674 sinistros (2,78% de fraude) · 20 a 30: 3.354 sinistros (3,16% de fraude) · 30 a 40: 2.035 sinistros (2,95% de fraude) · 40 a 50: 2.231 sinistros (25,15% de fraude) · 50 a 60: 1.177 sinistros (3,48% de fraude) · acima de 60: 3.575 sinistros (1,17% de fraude)"
 3,Modelos comparados · modelo recomendado,6 modelos (Dummy prior · Regra atual Quilha · Árvore de decisão · Random Forest · XGBoost · LightGBM) — recomendado: XGBoost.
 3,Período do treino · período do teste · nº de sinistros no teste,"Treino 01/04/2026 a 31/07/2026 (48.096 sinistros, 2,49% de fraude) · teste 08/2026 (11.904 sinistros, 2,36% de fraude)."
-3,ROC AUC · PR AUC da referência simples no teste,"ROC AUC 0,500000 · PR AUC 0,024929 (DummyClassifier prior)."
+3,ROC AUC · PR AUC da referência simples no teste,"Treino (CV) — ROC 0,500000 · PR 0,024929; teste — ROC 0.500000 · PR 0.023606 (DummyClassifier prior)."
 3,ROC AUC · PR AUC no treino · no teste (modelo recomendado),"Treino — ROC 0,940794 · PR 0,519659; teste — ROC 0.936597 · PR 0.538556."
 4,Política recomendada · perícias por mês,"Escore do campeão, corte em top-900 (900 perícias/mês)."
 4,Fraudes encontradas · economia no mês: política recomendada,"201 fraudes · economia de R$ 3.731.700,00/mês (precisão 22,33%)."
@@ -22,4 +22,4 @@ pergunta,campo,resposta
 5,Acerto mínimo para uma perícia se pagar,"3,23% (700 / 21.700 = 1/31)."
 5,Perícias por mês de menor custo · ganho mensal além das 900,"k=1.430 (~48 peritos, R$ 3.968.300,00); ganho além das 900 = R$ 236.600,00/mês."
 5,Fraudes encontradas com 1.800 perícias por mês,235 fraudes com 1.800 perícias (múltiplo real 1.17× sobre as 201 das 900; a promessa de 2× exigiria 402).
-5,Ação sobre a equipe,"Manter os 30 peritos (900 perícias/mês); só ampliar se a Precisão@900 seguir acima de 3,23% com folga."
+5,Ação sobre a equipe,"Ampliar até o ótimo empírico (k=1.430 ≈ 48 peritos) — ganho de R$ 236.600,00/mês sobre as 900; é prioridade menor que trocar a regra, cujo ganho (R$ 4.057.900,00/mês) é ~17.2× maior."

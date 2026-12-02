@@ -116,13 +116,17 @@ with contexto_run(
     pipeline_regra.fit(X_treino_cv, y_treino_cv)
     registro_cv_regra.log_pipeline(pipeline_regra, X_treino_cv.head(1))
 
-id_run_regra = registro_cv_regra.run_id or "MLflow indisponível"
+id_run_regra = registro_cv_regra.referencia_tracking or "tracking indisponível"
 linha_cv_regra = {
     "familia_modelo": "regra_atual_quilha",
     **resumo_cv_regra,
-    "run_id_mlflow": id_run_regra,
+    "tracking_id": id_run_regra,
 }
 tabela_cv_base = pd.read_csv(RAIZ / "reports" / "tabelas" / "parte2_cv_base_mlflow.csv")
+tabela_cv_base = tabela_cv_base.rename(columns={"run_id_mlflow": "tracking_id"})
+tabela_cv_base["tracking_id"] = tabela_cv_base["tracking_id"].map(
+    lambda id_run: f"mlflow:{id_run}" if pd.notna(id_run) else id_run
+)
 tabela_cv_modelos = pd.concat(
     [tabela_cv_base, pd.DataFrame([linha_cv_regra])],
     ignore_index=True,

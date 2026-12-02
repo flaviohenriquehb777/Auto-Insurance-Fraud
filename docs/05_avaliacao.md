@@ -390,8 +390,8 @@ vêm das Fases 2 a 4; das Perguntas 4 e 5, desta fase.
 - Runs registradas na Fase 5: **backtest walk-forward** e **sensibilidade econômica**, ambas com
   o hash do artefato auditado (`hash_artefato=65c7eb5ea1325f49…`) nas tags, amarrando a fase ao
   `.joblib` exato. Na execução remota validada, as Tasks do ClearML foram
-  `91ffbf50514b49be834b4ccbe75f11c6` (backtest) e
-  `6304b9fdce4c4e8ebb39b2b5723c2114` (sensibilidade); no local, viram runs do MLflow em
+  `b1e0a835d51246ea9fc3d2abc69dec42` (backtest) e
+  `068eb0706bcc4fb4adf5936eed7a2e25` (sensibilidade); no local, viram runs do MLflow em
   `mlflow.db`.
 - O notebook degrada para **SQLite local** (`mlflow.db`) sem credenciais, sem quebrar; com as
   credenciais do ClearML, sobe como **Task** do projeto no `app.clear.ml`.
