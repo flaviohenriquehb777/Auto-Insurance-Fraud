@@ -2,7 +2,7 @@
 
 > **Projeto:** Detecção de fraude em sinistros de automóvel — Quilha Seguros
 > **Fase CRISP-DM:** 4 de 6 — Modelagem
-> **Execução:** 2026-11-07
+> **Execução:** 2026-12-02
 > **Notebook executado:** [`notebooks/executed/04_modelagem.ipynb`](../notebooks/executed/04_modelagem.ipynb)
 > **Fonte jupytext:** [`notebooks/clean/04_modelagem.py`](../notebooks/clean/04_modelagem.py)
 > **Artefato do aplicativo:** [`models/pipeline_fraude.joblib`](../models/pipeline_fraude.joblib)
@@ -186,13 +186,17 @@ e [`parte5_shap_local_legitimo_topo.png`](../reports/figures/parte5_shap_local_l
   continua fora do Git, conforme a decisão de reprodutibilidade do projeto.
 - A comparação de `predict_proba` antes e depois de `salvar_pipeline`/`carregar_pipeline`
   resultou em diferença máxima `0`.
-- O notebook foi executado sem credenciais do ClearML (`CLEARML_API_ACCESS_KEY` e
-  `CLEARML_API_SECRET_KEY` ausentes). O tracking caiu para o SQLite local e a execução
-  terminou com sucesso; com as duas variáveis configuradas, as runs sobem como **Tasks** do
-  ClearML.
+- Na execução remota validada, `credenciais_presentes()` retornou `True` e o notebook criou
+  as Tasks `d638bdb1dc1a44048878fb8790a79bf3` e
+  `3522ccf40e464ac0bcf7624191625253` no ClearML. A mesma execução publicou o campeão como
+  `OutputModel` (`06456d1af5a54a18a830a451f2dba378`) com alias `champion`.
+- O hash do Pipeline versionado permaneceu idêntico após a execução:
+  `65c7eb5ea1325f4911f9223fa3bf1d2f7aec909e77a30865a47f25a837bb10a3`.
+- O fallback local continua disponível: sem as credenciais, o logger usa o SQLite do MLflow;
+  a rota sem credenciais é coberta por `tests/test_mlops_tracking.py`.
 - O logger agora devolve `models:/<model_id>` no MLflow 3 quando a API cria um
   LoggedModel. Isso evita publicar uma URI `runs:/.../pipeline`.
-- A execução local do notebook registrou o Pipeline completo. Run de integração:
+- A execução local anterior no MLflow registrou o Pipeline completo. Run de integração:
   `e4237e7b4ce747679b76181c648b3e06`; URI retornada:
   `models:/m-1d80792f1207493eaa934077974c3cf6`.
 - As nove runs da Parte 5 viram **Tasks** do projeto `Auto-Insurance-Fraud` no modo remoto

@@ -2,7 +2,7 @@
 
 > **Projeto:** Detecção de fraude em sinistros de automóvel — Quilha Seguros
 > **Fase CRISP-DM:** 5 de 6 — Avaliação (5.1 avaliar resultado · 5.2 revisar processo · 5.3 próximos passos)
-> **Execução:** 2026-11-09
+> **Execução:** 2026-12-02
 > **Notebook executado:** [`notebooks/executed/05_avaliacao.ipynb`](../notebooks/executed/05_avaliacao.ipynb)
 > **Fonte jupytext:** [`notebooks/clean/05_avaliacao.py`](../notebooks/clean/05_avaliacao.py)
 > **Artefato auditado:** [`models/pipeline_fraude.joblib`](../models/pipeline_fraude.joblib) — SHA-256 `65c7eb5e…bb10a3`
@@ -11,7 +11,9 @@
 ## 1. Decisão da fase
 
 **Implantar** a política de **900 perícias/mês no escore do campeão** (XGBoost aprovado na Fase 4)
-e **extinguir o critério de R$ 50 mil** como regra de triagem, **mantendo os 30 peritos**.
+e **extinguir o critério de R$ 50 mil** como regra de triagem. A recomendação é trocar a regra
+primeiro (ganho de R$ 4.057.900/mês) e, em seguida, ampliar até o ótimo empírico
+(`k=1.430`, cerca de 48 peritos; ganho adicional de R$ 236.600/mês).
 
 Fora da amostra (4 janelas walk-forward, mai–ago/2026), a política rende
 **R$ 4,33 milhões/mês** a mais que a regra atual; no bootstrap pareado do mês de teste a diferença
@@ -140,9 +142,10 @@ da fila concentra as fraudes mais óbvias, então a precisão marginal decresce.
 
 ![Ganho por perito](../reports/figures/05_03_ganho_por_perito.png)
 
-**Ação sobre a equipe:** **manter os 30 peritos** (900 perícias/mês). O ganho de ir ao ótimo é
-pequeno e o ótimo é *in-sample*, dentro da faixa de variação das janelas do backtest. Só ampliar se
-a Precisão@900 seguir acima de 3,2258% **com folga**.
+**Ação sobre a equipe:** ampliar até o ótimo empírico (`k=1.430`, cerca de 48 peritos), que
+acrescenta **R$ 236.600/mês** sobre as 900 perícias atuais. A prioridade é substituir a regra
+de R$ 50 mil, cujo ganho é **R$ 4.057.900/mês** — cerca de **17×** maior. O ótimo é *in-sample*;
+confirmar o ganho marginal e os gatilhos de precisão no monitoramento antes de contratar.
 
 ## 7. Sensibilidade, break-even e incerteza (Parte 5)
 
@@ -277,7 +280,8 @@ estimativa que carrega a decisão é o **backtest walk-forward**; o holdout de a
 
 ### 9.4 Próximos passos — implantar, com condições
 
-1. **Manter 30 peritos** (900 perícias/mês); ampliar só com folga de precisão confirmada.
+1. **Substituir a regra de R$ 50 mil** nas 900 perícias atuais; esse ganho é ~17× maior. Depois,
+   ampliar até `k=1.430` (cerca de 48 peritos), acompanhando o ganho marginal e os gatilhos.
 2. **Fila de 900 no escore do campeão**, com revisão humana no topo de maior valor (escore, posição,
    3 sinais SHAP e texto curto).
 3. **Gatilhos e circuit breaker ativos desde o dia 1** (quadro abaixo).
@@ -340,7 +344,7 @@ vêm das Fases 2 a 4; das Perguntas 4 e 5, desta fase.
 | 5 | Acerto mínimo para uma perícia se pagar | 3,23% (700 / 21.700 = 1/31). |
 | 5 | Perícias por mês de menor custo · ganho mensal além das 900 | k=1.430 (~48 peritos, R$ 3.968.300,00); ganho além das 900 = R$ 236.600,00/mês. |
 | 5 | Fraudes encontradas com 1.800 perícias por mês | 235 fraudes com 1.800 perícias (múltiplo real 1,17× sobre as 201 das 900; a promessa de 2× exigiria 402). |
-| 5 | Ação sobre a equipe | Manter os 30 peritos (900 perícias/mês); só ampliar se a Precisão@900 seguir acima de 3,23% com folga. |
+| 5 | Ação sobre a equipe | Trocar primeiro a regra (+R$ 4.057.900/mês); depois ampliar até `k=1.430` (~48 peritos; +R$ 236.600/mês sobre as 900). |
 
 ## 11. Resposta à pergunta obrigatória da Fase 5
 
@@ -360,10 +364,12 @@ vêm das Fases 2 a 4; das Perguntas 4 e 5, desta fase.
   **não periciar**, a política zera só se a taxa de fraude cair para **0,3480%**. O backtest
   walk-forward (4 janelas) confirma fora da amostra: média **+R$ 4.329.150/mês**, pior janela
   **+R$ 4.101.300**.
-- **(d) Conclusão: implantar, com gatilhos.** Implantar a política, **manter 30 peritos** e
-  **extinguir o critério de R$ 50 mil**. A fase só é invalidada se a **Precisão@900 ficar abaixo de
-  3,2258% por dois meses seguidos** ou o **Resultado@900 realizado ficar negativo** — quando a fila
-  volta automaticamente à regra anterior.
+- **(d) Conclusão: implantar, com gatilhos.** Primeiro, **extinguir o critério de R$ 50 mil**
+  e usar o escore do campeão nas 900 perícias atuais (+R$ 4.057.900/mês). Depois, **ampliar a
+  equipe até o ótimo empírico, `k=1.430` (~48 peritos**, +R$ 236.600/mês sobre as 900). O ganho de
+  trocar a regra é ~17× maior. A fase só é invalidada se a **Precisão@900 ficar abaixo de 3,2258%
+  por dois meses seguidos** ou o **Resultado@900 realizado ficar negativo** — quando a fila volta
+  automaticamente à regra anterior.
 
 ## 12. Entregáveis, MLOps e critérios de aceite
 
@@ -383,7 +389,10 @@ vêm das Fases 2 a 4; das Perguntas 4 e 5, desta fase.
 
 - Runs registradas na Fase 5: **backtest walk-forward** e **sensibilidade econômica**, ambas com
   o hash do artefato auditado (`hash_artefato=65c7eb5ea1325f49…`) nas tags, amarrando a fase ao
-  `.joblib` exato. No modo remoto viram Tasks do ClearML; no local, runs do MLflow em `mlflow.db`.
+  `.joblib` exato. Na execução remota validada, as Tasks do ClearML foram
+  `91ffbf50514b49be834b4ccbe75f11c6` (backtest) e
+  `6304b9fdce4c4e8ebb39b2b5723c2114` (sensibilidade); no local, viram runs do MLflow em
+  `mlflow.db`.
 - O notebook degrada para **SQLite local** (`mlflow.db`) sem credenciais, sem quebrar; com as
   credenciais do ClearML, sobe como **Task** do projeto no `app.clear.ml`.
 

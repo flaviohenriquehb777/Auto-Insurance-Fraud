@@ -14,7 +14,7 @@
 # passos) · 8 (consolidação).
 #
 # O ClearML é o tracking remoto quando há credenciais; sem elas, as runs caem no
-# MLflow local em `mlflow.db` — nenhuma célula exige token para concluir.
+# MLflow local em `mlflow.db` — nenhuma célula exige credenciais para concluir.
 
 # %%
 # =============================================================================
@@ -1367,8 +1367,9 @@ print(f"  PONTO DE QUEBRA: fraude de equilíbrio {taxa_equilibrio:.4%} "
 # O ganho sobreviveu às três provas — IC 95% (exclui zero), backtest (4 janelas positivas) e
 # sensibilidade (0/100 cenários perdem). Então a decisão é **implantar**, mas com condições claras:
 #
-# 1. **Manter 30 peritos** (900 perícias/mês). O platô de valor está em ~48 peritos, mas o ganho
-#    marginal já é pequeno e a Fase 5 mostrou que além de 55 peritos a política **destrói** valor.
+# 1. **Trocar primeiro a regra de R$ 50 mil**, mantendo as 900 perícias atuais; esse ganho mensal
+#    é ~17× maior que o de ampliar a equipe. Depois, ampliar até `k=1.430` (~48 peritos), com
+#    monitoramento do ganho marginal e dos gatilhos.
 # 2. **Fila de 900 no escore do campeão**, com **revisão humana** obrigatória nos casos do topo de
 #    maior valor — o analista vê escore, posição, 3 sinais SHAP (fundo congelado) e texto curto.
 # 3. **Gatilhos e circuit breaker ativos desde o dia 1** (quadro abaixo).
@@ -1407,7 +1408,7 @@ print(f"  PONTO DE QUEBRA: fraude de equilíbrio {taxa_equilibrio:.4%} "
 #
 # Fecha a fase: consolida o **Quadro de Respostas** do comitê (Perguntas 1 a 5) a partir dos
 # números **medidos** — nada digitado à mão — grava o CSV correspondente, registra as runs de
-# **backtest** e **sensibilidade** no MLflow (com o **hash do artefato auditado** nas tags) e
+# **backtest** e **sensibilidade** no tracking (com o **hash do artefato auditado** nas tags) e
 # encerra com a resposta à pergunta obrigatória. O Quadro nasce da mesma função que gera o
 # documento, então a tabela do `docs/05_avaliacao.md` e o CSV não podem divergir.
 
@@ -1554,7 +1555,7 @@ print(f"Tabela salva em {CAMINHO_QUADRO.relative_to(RAIZ)}")
 
 # %%
 # =============================================================================
-# Parte 8 — Registro das runs de backtest e sensibilidade no MLflow
+# Parte 8 — Registro das runs de backtest e sensibilidade no tracking
 # =============================================================================
 # O hash do artefato auditado vai nas TAGS: a run fica amarrada ao `.joblib` EXATO que a
 # Fase 4 aprovou. Sem credenciais, `contexto_run` degrada para o SQLite local sem quebrar.
@@ -1641,10 +1642,11 @@ with contexto_run(
 # 7× abaixo do colchão atual (2,36%). O backtest walk-forward (4 janelas) confirma fora da amostra:
 # média **+R$ 4.329.150/mês**, pior janela **+R$ 4.101.300**.
 #
-# **(d) Conclusão: implantar, com gatilhos.** A decisão é **implantar** a política, **manter 30
-# peritos** (mantém-se 900 perícias/mês e a fila com revisão humana no topo) e **extinguir o
-# critério de R$ 50 mil**. A fase só é invalidada se a **Precisão@900 ficar abaixo de 3,2258% por
-# dois meses seguidos** ou o **Resultado@900 realizado ficar negativo** — quando a fila volta
+# **(d) Conclusão: implantar, com gatilhos.** Primeiro, **extinguir o critério de R$ 50 mil**
+# e usar o escore do campeão nas 900 perícias atuais (+R$ 4.057.900/mês). Depois, **ampliar a
+# equipe até o ótimo empírico, `k=1.430` (~48 peritos**, +R$ 236.600/mês sobre as 900). O ganho de
+# trocar a regra é ~17× maior. A fase só é invalidada se a **Precisão@900 ficar abaixo de 3,2258%
+# por dois meses seguidos** ou o **Resultado@900 realizado ficar negativo** — quando a fila volta
 # automaticamente à regra anterior.
 
 # %%
@@ -1653,7 +1655,7 @@ with contexto_run(
 # =============================================================================
 print("ENCERRAMENTO DA FASE 5 — ENTREGÁVEIS E GARANTIAS")
 print(f"  artefato auditado (SHA-256)        : {hash_pipeline}")
-print(f"  runs registradas no MLflow         : backtest_walk_forward, sensibilidade_economica")
+print(f"  runs registradas no tracking        : backtest_walk_forward, sensibilidade_economica")
 print(f"     com o hash do artefato nas tags : hash_artefato={hash_pipeline[:16]}…")
 print(f"     modo de tracking                : "
       f"{'ClearML' if credenciais_presentes() else 'SQLite local (mlflow.db)'}")

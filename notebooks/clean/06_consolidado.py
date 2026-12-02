@@ -8,7 +8,7 @@
 #
 # Ele é escrito para rodar **sozinho**: sem credencial, sem infraestrutura e sem caminho fixo.
 # O tracking de MLOps é envolvido em `contexto_run`, que degrada para o SQLite local
-# (`sqlite:///mlflow.db`) quando não há token — e nenhuma célula quebra por causa disso.
+# (`sqlite:///mlflow.db`) quando não há credenciais — e nenhuma célula quebra por causa disso.
 #
 # **Seções:** 0 (setup) · 1 (negócio) · 2 (dados e colunas — P1) · 3 (descritiva — P2) ·
 # 4 (modelagem — P3) · 5 (avaliação — P4/P5) · 6 (implantação) · 7 (Quadro de Respostas).
@@ -671,7 +671,7 @@ except PayloadRecusado as recusa:
 k_proporcional_teste = k_do_lote(len(teste_cru))
 fila_teste = pontuar_lote(teste_cru, pipeline, k=CAPACIDADE_MENSAL)
 acerto = avaliar_fila(fila_teste, teste_cru["fraude"].to_numpy())
-valor = medir_valor_da_politica(pipeline, teste_cru)
+valor_politica = medir_valor_da_politica(pipeline, teste_cru)
 painel = painel_valor()
 
 print("6 · APP — FILA DO MÊS (mês de teste de agosto, 100% dos sinistros)")
@@ -680,8 +680,8 @@ print()
 print(f"  k auditado (capacidade mensal)     : {CAPACIDADE_MENSAL}")
 print(f"  k proporcional ao lote (regra D4)  : {k_proporcional_teste} "
       f"(= round(900 × {len(teste_cru):,} / {SINISTROS_POR_MES:,}))")
-print(f"  valor realizado pelo app           : {valor}")
-print(f"  confere com o resultado auditado   : {'SIM' if valor['confere'] else 'NÃO'}")
+print(f"  valor realizado pelo app           : {valor_politica}")
+print(f"  confere com o resultado auditado   : {'SIM' if valor_politica['confere'] else 'NÃO'}")
 print()
 print("  PAINEL DE VALOR (diretoria):")
 print(f"    política    {brl(painel['politica'])}/mês")
@@ -723,8 +723,8 @@ amostra_shap = X_teste.sample(n=min(300, len(X_teste)), random_state=SEED)
 importancia = importancia_shap(pipeline, X_treino, amostra_shap, semente=SEED)
 
 print("6 · EXPLICABILIDADE (SHAP médio absoluto por feature original, 300 sinistros)")
-for nome, valor in importancia.head(5).items():
-    print(f"    {nome:<24} {valor:.6f}")
+for nome, contribuicao in importancia.head(5).items():
+    print(f"    {nome:<24} {contribuicao:.6f}")
 print(f"    ... {len(importancia)} features ao todo")
 print()
 
@@ -741,8 +741,8 @@ with contexto_run(
     try:
         registro.log_metricas(
             {
-                "resultado_900": float(valor["resultado"]),
-                "tp_900": int(valor["tp"]),
+                "resultado_900": float(valor_politica["resultado"]),
+                "tp_900": int(valor_politica["tp"]),
                 "ganho_sobre_regra": float(ganho_sobre_regra),
                 "diff_ic_inferior": float(resumo_bootstrap["diferenca_ic_inferior"]),
                 "diff_ic_superior": float(resumo_bootstrap["diferenca_ic_superior"]),
@@ -750,7 +750,7 @@ with contexto_run(
         )
         print(f"  run MLOps registrada ({registro.uri}) — hash do artefato nas tags.")
     except Exception as erro:  # noqa: BLE001 - o tracking NUNCA derruba o notebook
-        print(f"  Aviso: registro no MLflow falhou ({erro!r}); seguindo sem tracking.")
+        print(f"  Aviso: registro no tracking falhou ({erro!r}); seguindo sem tracking.")
 
 # %% [markdown]
 # ## 7 · Quadro de Respostas do comitê — os 24 campos, medidos e impressos

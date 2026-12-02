@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from quilha import mlops
@@ -21,7 +23,7 @@ class _TarefaFake:
     def __init__(self) -> None:
         self.logger = _LoggerFake()
         self.parametros: list[dict] = []
-        self.artefatos: list[tuple[str, str]] = []
+        self.artefatos: list[tuple[str, str, bool, bool]] = []
         self.tags: list[str] = []
 
     def get_logger(self) -> _LoggerFake:
@@ -30,8 +32,12 @@ class _TarefaFake:
     def set_parameters(self, parametros: dict) -> None:
         self.parametros.append(parametros)
 
-    def upload_artifact(self, name: str, artifact_object: str) -> None:
-        self.artefatos.append((name, artifact_object))
+    def upload_artifact(
+        self, name: str, artifact_object: str, wait_on_upload: bool = False
+    ) -> None:
+        self.artefatos.append(
+            (name, artifact_object, wait_on_upload, Path(artifact_object).is_file())
+        )
 
     def set_tags(self, tags: list[str]) -> None:
         self.tags.extend(tags)
@@ -90,7 +96,18 @@ def test_registro_escreve_na_task_clearml() -> None:
     assert tarefa.parametros == [{"capacidade": 900}]
     assert tarefa.logger.chamadas[0]["series"] == "cv_roc_auc"
     assert tarefa.logger.chamadas[0]["value"] == 0.5
-    assert tarefa.artefatos == [("05_01.png", "reports/figures/05_01.png")]
+    assert tarefa.artefatos == [("05_01.png", "reports/figures/05_01.png", True, False)]
+
+
+def test_uploads_temporarios_esperam_conclusao() -> None:
+    tarefa = _TarefaFake()
+    registro = mlops.Registro(ativa=True, uri="clearml:teste", clearml=tarefa)
+
+    registro.log_json({"resultado": 1}, "resultado.json")
+    registro.log_pipeline({"modelo": "teste"}, exemplo_cru=None)
+
+    assert [item[0] for item in tarefa.artefatos] == ["resultado.json", "pipeline"]
+    assert all(item[2] and item[3] for item in tarefa.artefatos)
 
 
 def test_registro_inativo_e_noop() -> None:
