@@ -283,7 +283,7 @@ mas a probabilidade crua **não** — se for usar o corte de 3,23%, ela precisa 
 - `models/pipeline_fraude.joblib` = campeão + `models/pipeline_fraude.versoes.json`
 - Tabela comparativa final, curvas de profundidade, curva `Resultado(k)`, `shap_summary` e os
   3 SHAP locais em `reports/figures/`
-- Runs no MLflow (DagsHub) com o modelo registrado e o alias `champion`
+- Runs no tracking remoto (ClearML) ou no MLflow local, com o modelo registrado e o alias `champion`
 
 ---
 

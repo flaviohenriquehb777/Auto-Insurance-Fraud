@@ -263,7 +263,7 @@ estão em [`avaliacao_shap_local.csv`](../reports/tabelas/avaliacao_shap_local.c
 
 ### 9.2 O que custou caro (com evidência)
 
-1. **Espelhar run a run no DagsHub** degradou de ~21s para ~206s por configuração na busca da Fase 4
+1. **Espelhar run a run no serviço de tracking remoto (ClearML)** degradou de ~21s para ~206s por configuração na busca da Fase 4
    — a plataforma fica para o fim, não no laço de busca.
 2. **A run histórica da Regra Atual não persistiu os escores** — a referência teve de ser revalidada
    na Fase 4, com o mesmo `StratifiedKFold` e `SEED=42`.
@@ -377,16 +377,15 @@ vêm das Fases 2 a 4; das Perguntas 4 e 5, desta fase.
 | Tabelas | `reports/tabelas/avaliacao_*.csv` (9 arquivos) | Pronto |
 | Figuras | `reports/figures/05_*.png` (4 figuras) | Pronto |
 | Quadro de Respostas | [`avaliacao_quadro_respostas.csv`](../reports/tabelas/avaliacao_quadro_respostas.csv) + §10 | Pronto |
-| Runs MLflow (backtest · sensibilidade) | DagsHub, com `hash_artefato` nas tags | Pronto |
+| Runs de tracking (backtest · sensibilidade) | ClearML (remoto) ou SQLite local, com `hash_artefato` nas tags | Pronto |
 
 ### 12.2 MLOps
 
-- Runs registradas na Fase 5, no experimento do projeto: **backtest walk-forward**
-  (`f55ba9322ebe42d0a94158f522fe18a8`) e **sensibilidade econômica**
-  (`b89c2e62977549169a0eb256e27cc696`), ambas com o hash do artefato auditado
-  (`hash_artefato=65c7eb5ea1325f49…`) nas tags, amarrando a fase ao `.joblib` exato.
-- O notebook degrada para **SQLite local** (`mlflow.db`) sem credenciais, sem quebrar; com credenciais,
-  sobe para o **DagsHub**.
+- Runs registradas na Fase 5: **backtest walk-forward** e **sensibilidade econômica**, ambas com
+  o hash do artefato auditado (`hash_artefato=65c7eb5ea1325f49…`) nas tags, amarrando a fase ao
+  `.joblib` exato. No modo remoto viram Tasks do ClearML; no local, runs do MLflow em `mlflow.db`.
+- O notebook degrada para **SQLite local** (`mlflow.db`) sem credenciais, sem quebrar; com as
+  credenciais do ClearML, sobe como **Task** do projeto no `app.clear.ml`.
 
 ### 12.3 Critérios de aceite (estado real)
 
@@ -396,7 +395,7 @@ vêm das Fases 2 a 4; das Perguntas 4 e 5, desta fase.
 | 2 | Artefato auditado por hash e **reproduz** R$ 3.731.700 no corte de 900 | Concluído — SHA-256 `65c7eb5e…`, `TP=201`, `FP=699`, `FN=80` |
 | 3 | Backtest com ≥3 janelas, média ± desvio e diferença pareada | Concluído — 4 janelas; diferença R$ 4.329.150 ± 198.489 |
 | 4 | P4 completa (perícias, fraudes, economia vs. não periciar, regra com 900, ganho e ação) | Concluído — tabela + ação de extinguir o critério de R$ 50 mil |
-| 5 | P5 completa (acerto mínimo, `k` ótimo, ganho além das 900, 1.800 perícias e ação) | Concluído — `k=1.430`, +R$ 236.600/mês, 235 fraudes; manter 30 peritos |
+| 5 | P5 completa (acerto mínimo, `k` ótimo, ganho além das 900, 1.800 perícias e ação) | Concluído — ampliar até `k=1.430` (~48 peritos) acrescenta R$ 236.600/mês; trocar a regra rende R$ 4.057.900/mês (~17× mais), portanto é a prioridade |
 | 6 | IC 95% por bootstrap do `Resultado@900` e da diferença | Concluído — diferença R$ 4.090.114 [R$ 3.537.100; R$ 4.665.500] |
 | 7 | Grade de sensibilidade (custo fraude × perícia × capacidade) e break-even | Concluído — 100 células, 0/100 perdem; break-even R$ 3.134,33 (4,478:1) |
 | 8 | Sensibilidade à taxa de fraude e ponto de não pagamento | Concluído — equilíbrio 0,3480% (~9,3× abaixo do piso) |

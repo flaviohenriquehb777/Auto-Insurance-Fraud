@@ -5,7 +5,7 @@ Estrutura:
     preparacao  — tratamento determinístico dos sinistros (função `preparar`).
     pipeline    — Pipeline do scikit-learn: preparo -> imputação -> modelo.
     explicacao  — explicação SHAP agregada por feature original.
-    mlops       — tracking no MLflow com degradação limpa (sem credencial, roda local).
+    mlops       — tracking no ClearML (remoto) com degradação limpa para o MLflow local.
     modelagem   — modelos, baselines e métricas de negócio da Fase 4.
     amostragem  — reamostragem do treino do fold (undersampling controlado da Parte 4).
 """

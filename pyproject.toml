@@ -33,6 +33,7 @@ dev = [
 mlops = [
     "dvc>=3.0.0",
     "mlflow>=3.18.0",
+    "clearml>=2.3,<3",
 ]
 
 [tool.pytest.ini_options]

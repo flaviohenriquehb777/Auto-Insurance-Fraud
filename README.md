@@ -10,6 +10,7 @@
   <a href="https://streamlit.io/"><img src="https://img.shields.io/badge/Streamlit-1.67-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit 1.67"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licen%C3%A7a-MIT-green.svg" alt="Licença MIT"></a>
   <a href="https://github.com/flaviohenriquehb777/Auto-Insurance-Fraud/actions/workflows/ci.yml"><img src="https://github.com/flaviohenriquehb777/Auto-Insurance-Fraud/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://clear.ml/"><img src="https://img.shields.io/badge/MLOps-ClearML-2F7ED8" alt="MLOps: ClearML"></a>
 </p>
 
 <p align="center">
@@ -156,7 +157,7 @@ artefatos locais ignorados pelo Git; eles não aparecem como arquivos baixáveis
 | Linguagem e ambiente | Python 3.12, `uv` |
 | Dados e modelagem | pandas, NumPy, scikit-learn, XGBoost, LightGBM |
 | Explicabilidade e interface | SHAP, Streamlit |
-| Experimentação e análise | MLflow, Jupyter, Jupytext |
+| Experimentação e análise | ClearML, MLflow, Jupyter, Jupytext |
 | Versionamento de dados e pipeline | DVC |
 | Relatórios e qualidade | python-docx, pytest, Ruff, GitHub Actions |
 
@@ -237,7 +238,7 @@ O `PYTHONPATH` de que o pacote `quilha` precisa é declarado em `dvc.env` (versi
 e carregado por `uv run --env-file dvc.env` — o mesmo contrato do `app.py` da raiz.
 
 ```powershell
-uv sync --all-groups        # instala o grupo mlops (dvc, mlflow)
+uv sync --all-groups        # instala o grupo mlops (dvc, mlflow, clearml)
 
 # O remote local já vem declarado em .dvc/config (versionado) e aponta para a pasta
 # irmã ../quilha-dvc-store, que é criada no primeiro `dvc push` — sem custo de nuvem.

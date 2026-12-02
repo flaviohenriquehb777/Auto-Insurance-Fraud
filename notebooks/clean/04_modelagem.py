@@ -10,8 +10,8 @@
 # as métricas dos folds. Ao final, o campeão é reajustado no treino completo,
 # avaliado uma vez no holdout, salvo para o aplicativo e verificado após recarga.
 #
-# MLflow usa DagsHub quando há credenciais e SQLite local quando não há; nenhuma
-# célula exige token para concluir.
+# O ClearML é o tracking remoto quando há credenciais; sem elas, as runs caem no
+# MLflow local em `mlflow.db` — nenhuma célula exige token para concluir.
 
 # %%
 # =============================================================================
@@ -70,7 +70,7 @@ pd.set_option("display.max_columns", 40)
 pd.set_option("display.width", 200)
 print("Raiz do projeto localizada pelo pyproject.toml.")
 print(f"SEED={SEED} | k holdout={CAPACIDADE_MENSAL} | corte teórico={LIMIAR_CORTE_TEORICO:.4%}")
-print(f"Credenciais MLOps presentes: {credenciais_presentes()}")
+print(f"Credenciais do ClearML presentes: {credenciais_presentes()}")
 if not credenciais_presentes():
     print("Sem credenciais remotas: as runs usam o fallback local em mlflow.db.")
 

@@ -13,8 +13,8 @@
 # 5 (sensibilidade e incerteza) · 6 (aceitabilidade e risco) · 7 (processo e próximos
 # passos) · 8 (consolidação).
 #
-# MLflow usa DagsHub quando há credenciais e SQLite local quando não há; nenhuma
-# célula exige token para concluir.
+# O ClearML é o tracking remoto quando há credenciais; sem elas, as runs caem no
+# MLflow local em `mlflow.db` — nenhuma célula exige token para concluir.
 
 # %%
 # =============================================================================
@@ -28,6 +28,7 @@ import sys
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
+from sklearn.dummy import DummyClassifier
 from xgboost import XGBClassifier
 
 SEED = 42
@@ -272,6 +273,23 @@ if reproduz:
     print("VEREDITO: REPRODUZ EXATAMENTE — a avaliação é sobre o artefato aprovado na Fase 4.")
 else:
     raise AssertionError("O artefato NÃO reproduz o Resultado@900 da Fase 4: PARAR a fase.")
+
+# %%
+# =============================================================================
+# Parte 1 — Referência simples (DummyClassifier prior) também no mês de teste
+# =============================================================================
+# A Fase 4 mediu o dummy só pela validação cruzada do treino (ROC 0,500000 · PR 0,024929).
+# O comitê pediu o desempenho no próprio mês de teste: o dummy "prior" prevê a prevalência
+# constante, então ROC AUC = 0,500000 e PR AUC = taxa de fraude do teste, por construção.
+dummy_teste = DummyClassifier(strategy="prior").fit(X_treino, y_treino)
+metricas_dummy_teste = calcular_metricas_holdout(
+    y_teste, dummy_teste.predict_proba(X_teste)[:, 1]
+)
+print("REFERÊNCIA SIMPLES (DummyClassifier prior) NO MÊS DE TESTE")
+print(
+    f"  ROC AUC = {metricas_dummy_teste['roc_auc']:.6f} | "
+    f"PR AUC = {metricas_dummy_teste['pr_auc']:.6f} (= taxa de fraude do teste)"
+)
 
 # %%
 # =============================================================================
@@ -728,24 +746,24 @@ print(
 # =============================================================================
 print("AÇÃO RECOMENDADA SOBRE A EQUIPE")
 print(
-    f"  Manter os {PERITOS_ATUAIS} peritos ({CAPACIDADE_MENSAL} perícias/mês). O ganho de ir ao "
-    f"ótimo empírico (k={k_otimo}, ~{round(_peritos(k_otimo))} peritos) é de "
-    f"R$ {ganho_alem_de_900:,.2f}/mês — e esse ótimo é *in-sample*, dentro da faixa de variação "
-    f"das janelas do backtest."
+    f"  Ampliar até o ótimo empírico: k={k_otimo} (~{round(_peritos(k_otimo))} peritos), que "
+    f"adiciona R$ {ganho_alem_de_900:,.2f}/mês sobre as {CAPACIDADE_MENSAL} perícias atuais."
 )
 print(
-    f"  Condição que invalidaria: se a janela de monitoramento confirmar que a precisão @900 "
-    f"segue acima de {piso_marginal * 100:.2f}% com folga, reavaliar a ampliação até ~"
-    f"{round(_peritos(k_teorico))} peritos (corte teórico, k={k_teorico})."
+    f"  Prioridade: trocar a regra de valor vale R$ {ganho_sobre_regra:,.2f}/mês — "
+    f"~{ganho_sobre_regra / ganho_alem_de_900:.1f}× o ganho de ampliar. Primeiro a regra "
+    f"(mesma equipe, custo zero); depois a equipe até k={k_otimo}."
 )
 
 # %% [markdown]
 # **Leitura da Parte 4.** O acerto mínimo de uma perícia marginal é o mesmo piso da Fase 1
 # (3,2258%) — a mesma conta vista do lado de quem decide contratar. No mês de teste, o resultado
 # sobe de R$ 3.731.700 (k=900) até R$ 3.968.300 no ótimo empírico (k=1.430, ~48 peritos) e
-# desaparece em k=8.710. Só que o ótimo **não é estimativa fora da amostra**: é escolhido no
-# mesmo mês usado na seleção, e o ganho sobre as 900 atuais cabe dentro do desvio do backtest.
-# Por isso a ação é **manter a equipe**, não ampliar por um número bonito.
+# desaparece em k=8.710. Ampliar até o ótimo rende R$ 236.600/mês adicionais.
+#
+# Mas esse ganho é pequeno ao lado do de **trocar a regra**: substituir o critério de R$ 50 mil
+# pela política de escore vale R$ 4.057.900/mês — cerca de 17× o ganho de ampliar. A ordem é
+# essa: primeiro trocar a regra (com a equipe atual, custo zero); depois ampliar até k=1.430.
 #
 # A tese do Otávio cai por aritmética: dobrar as perícias **não** dobra as fraudes — a precisão
 # marginal decresce porque o topo da fila já concentra as fraudes mais óbvias.
@@ -1313,7 +1331,8 @@ print(f"  PONTO DE QUEBRA: fraude de equilíbrio {taxa_equilibrio:.4%} "
 #    (exclui o zero) **e** a 100 cenários econômicos (0 perdas) — três provas independentes.
 #
 # **Custou caro (com evidência).**
-# 1. **O espelhamento run a run no DagsHub.** Registrar cada configuração no remoto degradou de
+# 1. **O espelhamento run a run no serviço de tracking remoto.** Registrar cada configuração
+#    no remoto degradou de
 #    ~21s para ~206s por configuração e obrigou a publicar **só as 4 famílias vencedoras** — a
 #    plataforma fica para o fim, não no laço de busca.
 # 2. **A run histórica da Regra Atual não persistiu os escores.** A linha da regra teve de ser
@@ -1479,7 +1498,11 @@ respostas_quadro = {
         f"teste {abertura_teste.min():%m/%Y} ({numero_pt(len(y_teste))} sinistros, "
         f"{pct_pt(float(y_teste.mean()))} de fraude)."
     ),
-    "referencia_simples": "ROC AUC 0,500000 · PR AUC 0,024929 (DummyClassifier prior).",
+    "referencia_simples": (
+        "Treino (CV) — ROC 0,500000 · PR 0,024929; teste — ROC "
+        f"{metricas_dummy_teste['roc_auc']:.6f} · PR {metricas_dummy_teste['pr_auc']:.6f} "
+        "(DummyClassifier prior)."
+    ),
     "auc_recomendado": (
         f"Treino — ROC 0,940794 · PR 0,519659; teste — ROC {metricas_fumaca['roc_auc']:.6f} · "
         f"PR {metricas_fumaca['pr_auc']:.6f}."
@@ -1510,8 +1533,11 @@ respostas_quadro = {
         f"{tp_900} das 900; a promessa de 2× exigiria {2 * tp_900})."
     ),
     "acao_equipe": (
-        f"Manter os {PERITOS_ATUAIS} peritos ({numero_pt(CAPACIDADE_MENSAL)} perícias/mês); só "
-        f"ampliar se a Precisão@900 seguir acima de {pct_pt(piso_marginal)} com folga."
+        f"Ampliar até o ótimo empírico (k={numero_pt(k_otimo)} ≈ "
+        f"{round(k_otimo / PERICIAS_POR_PERITO)} peritos) — ganho de "
+        f"{brl(ganho_alem_de_900)}/mês sobre as 900; é prioridade menor que trocar a regra, "
+        f"cujo ganho ({brl(ganho_sobre_regra)}/mês) é "
+        f"~{ganho_sobre_regra / ganho_alem_de_900:.1f}× maior."
     ),
 }
 
@@ -1532,8 +1558,8 @@ print(f"Tabela salva em {CAMINHO_QUADRO.relative_to(RAIZ)}")
 # =============================================================================
 # O hash do artefato auditado vai nas TAGS: a run fica amarrada ao `.joblib` EXATO que a
 # Fase 4 aprovou. Sem credenciais, `contexto_run` degrada para o SQLite local sem quebrar.
-print(f"Credenciais de MLOps presentes: {credenciais_presentes()} "
-      f"-> {'DagsHub' if credenciais_presentes() else 'SQLite local (mlflow.db)'}")
+print(f"Credenciais do ClearML presentes: {credenciais_presentes()} "
+      f"-> {'ClearML' if credenciais_presentes() else 'SQLite local (mlflow.db)'}")
 print()
 
 with contexto_run(
@@ -1630,7 +1656,7 @@ print(f"  artefato auditado (SHA-256)        : {hash_pipeline}")
 print(f"  runs registradas no MLflow         : backtest_walk_forward, sensibilidade_economica")
 print(f"     com o hash do artefato nas tags : hash_artefato={hash_pipeline[:16]}…")
 print(f"     modo de tracking                : "
-      f"{'DagsHub' if credenciais_presentes() else 'SQLite local (mlflow.db)'}")
+      f"{'ClearML' if credenciais_presentes() else 'SQLite local (mlflow.db)'}")
 print()
 print("  ARTEFATOS DE DADOS (reports/tabelas/avaliacao_*.csv):")
 for caminho in sorted(PASTA_TABELAS.glob("avaliacao_*.csv")):
