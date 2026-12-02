@@ -186,19 +186,19 @@ e [`parte5_shap_local_legitimo_topo.png`](../reports/figures/parte5_shap_local_l
   continua fora do Git, conforme a decisão de reprodutibilidade do projeto.
 - A comparação de `predict_proba` antes e depois de `salvar_pipeline`/`carregar_pipeline`
   resultou em diferença máxima `0`.
-- O notebook foi executado com `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME` e
-  `MLFLOW_TRACKING_PASSWORD` ausentes. O tracking caiu para SQLite local e a execução
-  terminou com sucesso; as rotinas também continuam aptas a usar DagsHub quando as
-  três variáveis estão configuradas.
+- O notebook foi executado sem credenciais do ClearML (`CLEARML_API_ACCESS_KEY` e
+  `CLEARML_API_SECRET_KEY` ausentes). O tracking caiu para o SQLite local e a execução
+  terminou com sucesso; com as duas variáveis configuradas, as runs sobem como **Tasks** do
+  ClearML.
 - O logger agora devolve `models:/<model_id>` no MLflow 3 quando a API cria um
-  LoggedModel. Isso evita publicar uma URI `runs:/.../pipeline` que o DagsHub não
-  consegue resolver.
+  LoggedModel. Isso evita publicar uma URI `runs:/.../pipeline`.
 - A execução local do notebook registrou o Pipeline completo. Run de integração:
   `e4237e7b4ce747679b76181c648b3e06`; URI retornada:
   `models:/m-1d80792f1207493eaa934077974c3cf6`.
-- No DagsHub, as nove runs da Parte 5 foram espelhadas; o modelo
-  `quilha-fraude-campeao` v1 aponta para o run `d8e2799899ac4fa2aa0320ee430a7700`
-  com alias `champion` (confirmação registrada durante a execução da Parte 5).
+- As nove runs da Parte 5 viram **Tasks** do projeto `Auto-Insurance-Fraud` no modo remoto
+  (ClearML); o modelo `quilha-fraude-campeao` é publicado como `OutputModel` com a tag
+  `alias=champion`. No modo local, o registro fica no Model Registry do MLflow, no
+  `mlflow.db`.
 - O notebook não contém caminhos absolutos e obtém a raiz subindo até `pyproject.toml`.
   As tabelas e figuras das buscas anteriores são lidas de caminhos relativos à raiz.
 
@@ -210,7 +210,7 @@ e [`parte5_shap_local_legitimo_topo.png`](../reports/figures/parte5_shap_local_l
 | Vencedores da Parte 3 | Árvore `e048f69c2e9e4757a6bf3c43d990d306`; LightGBM `c8f552b0098d4586b0085ef5a6715448`; RF `e7acb2dc9e194b15bd8d598cbb26e67d`; XGBoost `e328a1ee316d449d924bc7feee6817ef` |
 | Custo 31:1, Parte 5 | Runs de família registrados em `parte5_custo31_familias.csv` |
 | Robustez, Parte 5 | Cinco runs registrados em `parte5_sementes_campeao.csv`; a seed 42 local é `ee85557fcb394acab8f13aca63d50da2` |
-| Registro DagsHub | Run `d8e2799899ac4fa2aa0320ee430a7700`; `quilha-fraude-campeao` v1, alias `champion` |
+| Registro do modelo | `quilha-fraude-campeao` — `OutputModel` (ClearML) com tag `alias=champion`; no local, alias `champion` do MLflow |
 | Integração local, Parte 6 | Run `e4237e7b4ce747679b76181c648b3e06`; alias local atualizado para a versão 4 |
 
 As tabelas das Partes 3 a 5 incluem as colunas `run_id` para auditoria individual.
@@ -225,7 +225,7 @@ As runs de tracking local vivem em `mlflow.db`, que não é versionado.
 | Sem ajuste no holdout durante CV e busca | Concluído; holdout foi avaliado depois da seleção, para medir as finalistas e o campeão |
 | Profundidade, pesos 31 e 39,11 e subamostragem | Concluído; gráficos e tabelas em `reports/` |
 | Campeão, custo 31:1 e SHAP | Concluído; tabelas, gráficos e cinco sementes |
-| Pipeline completo no MLflow e alias `champion` | Concluído; DagsHub e execução local |
+| Pipeline completo no tracking e modelo campeão registrado | Concluído; execução local no MLflow e publicação remota no ClearML |
 | Notebook sem credenciais, artefato do app, lint e testes | Concluído; notebook executado, `ruff` verde e 50 testes passando |
 
 **Limite de validação:** agosto foi o holdout temporal disponível e também participou

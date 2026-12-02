@@ -324,11 +324,11 @@ passam a dizer exatamente o mesmo.
 ## Parte 5 — Verificação final e encerramento documental · CONCLUÍDA
 
 A verificação fecha os artefatos, o código e a documentação da Fase 6. A execução mais recente
-do notebook ocorreu **sem credenciais de MLflow**; o aviso abaixo confirma a degradação local, sem
+do notebook ocorreu **sem credenciais do ClearML**; o aviso abaixo confirma a degradação local, sem
 interromper o fluxo:
 
 ```text
-Credenciais do MLflow ausentes (MLFLOW_TRACKING_URI/USERNAME/PASSWORD):
+Credenciais do ClearML ausentes (CLEARML_API_ACCESS_KEY/SECRET_KEY):
 gravando as runs localmente em `mlflow.db`, na raiz do projeto. O treino segue normalmente.
 ```
 

@@ -134,6 +134,7 @@ from quilha.preparacao import (
     preparar,
 )
 from sklearn.base import clone
+from sklearn.dummy import DummyClassifier
 from xgboost import XGBClassifier
 
 assert SEED == SEED_MODELAGEM, "A semente do notebook e a do projeto precisam bater."
@@ -162,7 +163,7 @@ print(
     f"sklearn {sklearn.__version__} | xgboost {xgboost.__version__} | mlflow {versao_mlflow}"
 )
 print(f"  credenciais MLOps: {credenciais_presentes()} "
-      f"-> {'DagsHub' if credenciais_presentes() else 'SQLite local (mlflow.db)'}")
+      f"-> {'ClearML' if credenciais_presentes() else 'SQLite local (mlflow.db)'}")
 
 pd.set_option("display.float_format", lambda valor: f"{valor:,.6f}")
 
@@ -441,6 +442,14 @@ print(f"  TESTE  (holdout de agosto)     : ROC AUC {metricas_teste['roc_auc']:.6
 print(f"  Resultado@900 no teste         : TP={metricas_teste['tp_900']} · "
       f"FP={metricas_teste['fp_900']} · FN={metricas_teste['fn_900']} · "
       f"{brl(float(metricas_teste['resultado_900']))}")
+
+# Referência simples (dummy prior) medida no próprio mês de teste — como o comitê pediu.
+dummy_teste = DummyClassifier(strategy="prior").fit(X_treino, y_treino)
+metricas_dummy_teste = calcular_metricas_holdout(
+    y_teste, dummy_teste.predict_proba(X_teste)[:, 1]
+)
+print(f"  REFERÊNCIA SIMPLES no teste    : ROC AUC {metricas_dummy_teste['roc_auc']:.6f} · "
+      f"PR AUC {metricas_dummy_teste['pr_auc']:.6f} (DummyClassifier prior)")
 
 # %% [markdown]
 # ## 5 · Avaliação — política de perícia, economia e dimensionamento (P4 e P5)
@@ -796,8 +805,10 @@ respostas_quadro = {
         f"{pct_pt(float(y_teste.mean()))} de fraude)."
     ),
     "referencia_simples": (
-        f"ROC AUC {fracao_pt(linha_dummy['roc_auc_cv_media'])} · PR AUC "
-        f"{fracao_pt(linha_dummy['pr_auc_cv_media'])} (DummyClassifier prior)."
+        f"Treino (CV) — ROC {fracao_pt(linha_dummy['roc_auc_cv_media'])} · PR "
+        f"{fracao_pt(linha_dummy['pr_auc_cv_media'])}; teste — ROC "
+        f"{fracao_pt(metricas_dummy_teste['roc_auc'])} · PR "
+        f"{fracao_pt(metricas_dummy_teste['pr_auc'])} (DummyClassifier prior)."
     ),
     "auc_recomendado": (
         f"Treino — ROC {fracao_pt(linha_campeao_cv['roc_auc_cv_media'])} · PR "
@@ -830,8 +841,11 @@ respostas_quadro = {
         f"{tp_campeao_900} das 900; a promessa de 2× exigiria {2 * tp_campeao_900})."
     ),
     "acao_equipe": (
-        f"Manter os {PERITOS_ATUAIS} peritos ({numero_pt(CAPACIDADE_MENSAL)} perícias/mês); só "
-        f"ampliar se a Precisão@900 seguir acima de {pct_pt(piso)} com folga."
+        f"Ampliar até o ótimo empírico (k={numero_pt(k_otimo)} ≈ "
+        f"{round(k_otimo / PERICIAS_POR_PERITO)} peritos) — ganho de "
+        f"{brl(ganho_alem_de_900)}/mês sobre as 900; é prioridade menor que trocar a regra, "
+        f"cujo ganho ({brl(ganho_sobre_regra)}/mês) é "
+        f"~{ganho_sobre_regra / ganho_alem_de_900:.1f}× maior."
     ),
 }
 

@@ -73,8 +73,9 @@ LEITURAS: dict[int, str] = {
         "escore, mantendo a mesma capacidade mensal de perícia."
     ),
     5: (
-        "O dimensionamento da equipe vem do custo marginal da perícia: existe um teto "
-        "econômico para quantas periciar antes de a conta virar."
+        "O dimensionamento da equipe sai do custo marginal da perícia: há um ponto em que "
+        "contratar mais deixa de se pagar. Ampliar até esse ponto é ganho real — mas menor "
+        "que o de primeiro corrigir a regra de triagem."
     ),
 }
 

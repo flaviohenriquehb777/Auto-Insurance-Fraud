@@ -361,7 +361,7 @@ que fazer depois**.
 1. **Revisão do processo (5.2).** Lista curta e honesta, cada item com evidência:
    - o que funcionou (ex.: Pipeline dentro do fold evitou vazamento; `scale_pos_weight=1`
      preservou a calibração e o corte de 3,2258%);
-   - o que custou caro (ex.: o espelhamento run a run no DagsHub degradou de ~21s para ~206s
+   - o que custou caro (ex.: o espelhamento run a run no serviço de tracking remoto (ClearML) degradou de ~21s para ~206s
      por configuração e obrigou a publicar só as 4 famílias vencedoras; a run histórica da
      Regra Atual não persistiu os scores e teve de ser revalidada na Fase 4);
    - o que a incidência de agosto usado na seleção **nos ensinou** sobre o método (nunca usar
@@ -452,7 +452,7 @@ que fazer depois**.
 - `src/quilha/avaliacao.py` e `tests/test_avaliacao.py`
 - `reports/tabelas/avaliacao_*.csv` e `reports/figures/05_*.png`
 - Quadro de Respostas preenchido (no documento e em `avaliacao_quadro_respostas.csv`)
-- Runs de backtest e sensibilidade registrados no MLflow (DagsHub quando houver credencial)
+- Runs de backtest e sensibilidade registrados no ClearML (remoto) quando houver credencial, ou no MLflow local (SQLite)
 - Tabela **Progresso da execução** deste prompt atualizada
 
 ---
