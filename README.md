@@ -171,6 +171,7 @@ Pré-requisitos: **Python 3.12** e [`uv`](https://docs.astral.sh/uv/).
 git clone https://github.com/flaviohenriquehb777/Auto-Insurance-Fraud.git
 Set-Location Auto-Insurance-Fraud
 uv sync --all-groups
+uv run python -c "import quilha; print(quilha.__version__)"
 uv run streamlit run app.py
 ```
 
@@ -184,8 +185,7 @@ Para reproduzir os dois entregáveis locais:
 # Notebook executado (a fonte Jupytext permanece versionada)
 uv run jupytext --to notebook --execute notebooks/clean/06_consolidado.py -o 06_consolidado.ipynb
 
-# Resumo executivo DOCX (o pacote do projeto está em src/)
-$env:PYTHONPATH = "src"
+# Resumo executivo DOCX
 uv run python -m quilha.relatorio
 ```
 
@@ -234,22 +234,23 @@ Duas decisões de desenho:
 
 ### Como reproduzir
 
-O `PYTHONPATH` de que o pacote `quilha` precisa é declarado em `dvc.env` (versionado de propósito)
-e carregado por `uv run --env-file dvc.env` — o mesmo contrato do `app.py` da raiz.
+O pacote `quilha` é instalado em modo editável por `uv sync`. O `dvc.env` versionado mantém um
+fallback explícito de importação do checkout para os estágios do pipeline.
 
 ```powershell
 uv sync --all-groups        # instala o grupo mlops (dvc, mlflow, clearml)
 
-# O remote local já vem declarado em .dvc/config (versionado) e aponta para a pasta
-# irmã ../quilha-dvc-store, que é criada no primeiro `dvc push` — sem custo de nuvem.
-dvc repro                   # reproduz o pipeline; no-op se nada mudou
-dvc metrics show            # exibe reports/metricas/avaliacao.json
-dvc push                    # envia as saídas ao remote local
+# O remote local já vem declarado em .dvc/config e aponta para ../../quilha-dvc-store.
+uv run --env-file dvc.env dvc repro
+uv run --env-file dvc.env dvc metrics show
+uv run --env-file dvc.env dvc push
 ```
 
 O `dvc.lock` guarda o hash de cada entrada e saída da última execução: se um `dep` muda, o DVC
-refaz só o que for afetado; se nada mudou, cada estágio é ignorado. Em ambiente novo, `dvc pull`
-restaura as saídas a partir do remote.
+refaz só o que for afetado; se nada mudou, cada estágio é ignorado. O remote atual é local e aponta
+para `../../quilha-dvc-store`, conforme `.dvc/config`: `dvc pull` só funciona em máquinas com
+acesso a essa pasta. Em um clone limpo, os dados e o modelo versionados permitem regenerar as
+saídas com `dvc repro`.
 
 **Medição reproduzida** (`reports/metricas/avaliacao.json`) — são os mesmos valores da Fase 5:
 

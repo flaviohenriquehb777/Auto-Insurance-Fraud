@@ -1,8 +1,7 @@
-"""Lançador do app de triagem — `streamlit run app.py` a partir da raiz do projeto.
+"""Lançador do app de triagem — `uv run streamlit run app.py` a partir da raiz.
 
-Só existe para uma coisa: colocar `src/` no caminho de importação. O pacote `quilha` não é
-instalado no ambiente virtual (o projeto roda com `PYTHONPATH=src`, que o `pytest` já injeta
-pelo `pyproject.toml`), então sem estas linhas o `import quilha` falharia ao subir a tela.
+O projeto instala `quilha` em modo editável pelo `uv sync`. A inclusão de `src/` no caminho
+também mantém o lançador resiliente quando executado diretamente de um checkout.
 
 Toda a lógica e as telas moram em `src/quilha/app.py`; aqui não há regra de negócio nenhuma.
 """

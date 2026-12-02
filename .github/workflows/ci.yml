@@ -28,6 +28,9 @@ jobs:
       - name: Instalar dependencias
         run: uv sync --all-groups
 
+      - name: Validar pacote instalado
+        run: uv run python -c "import quilha; print(quilha.__version__)"
+
       - name: Validar lint
         run: uv run ruff check src tests
 

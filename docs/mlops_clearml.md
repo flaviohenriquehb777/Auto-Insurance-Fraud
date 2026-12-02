@@ -101,7 +101,7 @@ O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
 7. Confirme que o código saiu do local e aponta para o ClearML:
 
    ```powershell
-   $env:PYTHONPATH = 'src'; uv run python -c "from quilha.mlops import configurar_tracking, credenciais_presentes; print(credenciais_presentes()); print(configurar_tracking())"
+   uv run python -c "from quilha.mlops import configurar_tracking, credenciais_presentes; print(credenciais_presentes()); print(configurar_tracking())"
    ```
 
    Esperado: `True` e `('clearml', False)`. Sem credenciais, o resultado é `False` e

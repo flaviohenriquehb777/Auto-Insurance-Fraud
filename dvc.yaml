@@ -4,8 +4,8 @@
 # regravado: não existe estágio de treino. O pipeline reproduz a divisão temporal e a
 # medição da política da Fase 5, gravando o resultado como métrica versionada.
 #
-# `PYTHONPATH` vem de `dvc.env` (o pacote `quilha` não é instalado no ambiente virtual):
-# é o mesmo contrato do `app.py` da raiz do projeto. Ver `src/quilha/estagios.py`.
+# `dvc.env` mantém o fallback de importação do checkout. O pacote também é instalado pelo
+# `uv sync`, permitindo importar `quilha` sem configuração manual. Ver `src/quilha/estagios.py`.
 stages:
   preparo:
     desc: "Divide a base crua em treino (abr-jul) e teste (ago) pelo corte temporal."
