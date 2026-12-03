@@ -257,6 +257,13 @@ with contexto_run(
         ),
         tags={"fase": "4", "parte": "6", "familia_modelo": "xgboost"},
         alias=ALIAS_CAMPEAO,
+        metricas_resumo={
+            "ROC AUC (holdout)": float(metricas_holdout["roc_auc"]),
+            "PR AUC (holdout)": float(metricas_holdout["pr_auc"]),
+            "Precisão @900 (holdout)": float(metricas_holdout["precisao_900"]),
+            "Fraudes capturadas @900 (holdout)": float(metricas_holdout["tp_900"]),
+            "Resultado líquido @900 (R$)": float(metricas_holdout["resultado_900"]),
+        },
     )
 
 caminho_salvo = salvar_pipeline(pipeline_campeao)

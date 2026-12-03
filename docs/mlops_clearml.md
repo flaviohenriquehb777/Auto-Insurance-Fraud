@@ -85,8 +85,9 @@ O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
    popular o ClearML — não para trocar o artefato auditado. A restauração intermediária
    garante que a auditoria das fases 5 e 6 rode sempre sobre esse release.
 6. Confirme as Tasks em `app.clear.ml`, no projeto `Auto-Insurance-Fraud` — parâmetros,
-   métricas e artefatos ficam anexados à Task, e o Pipeline campeão aparece como
-   `OutputModel`.
+   métricas completas e artefatos ficam anexados à Task. O Pipeline campeão aparece como
+   `OutputModel`, com um resumo do holdout em `MODELS → SCALARS` (ROC AUC, PR AUC,
+   precisão@900, fraudes capturadas@900 e resultado líquido@900).
 
 Se os segredos não estiverem cadastrados, o job **falha de imediato** com uma mensagem
 apontando `Settings → Secrets and variables → Actions` (em vez de cair silenciosamente no
