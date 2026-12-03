@@ -29,6 +29,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -329,8 +330,12 @@ class Registro:
         descricao: str | None = None,
         tags: dict | None = None,
         alias: str = "champion",
+        metricas_resumo: dict[str, float] | None = None,
     ) -> str | None:
         """Registra o Pipeline no Model Registry e aplica o alias (ex.: `champion`).
+
+        `metricas_resumo` é anexado ao OutputModel no ClearML para consulta direta;
+        no detalhe, as métricas completas continuam registradas na Task.
 
         No MLflow usa **alias**, não *stages* — stages estão descontinuados. No ClearML
         publica um `OutputModel`. Se o registro falhar, emite aviso e devolve `None`: o
@@ -340,7 +345,9 @@ class Registro:
             return None
 
         if self.clearml is not None:
-            return self._registrar_modelo_clearml(nome_registrado, descricao, tags, alias)
+            return self._registrar_modelo_clearml(
+                nome_registrado, descricao, tags, alias, metricas_resumo
+            )
 
         # `models:/<id>` primeiro, por ser mais estável; `runs:/.../pipeline` fica como
         # reserva para backends que resolvem o modelo pelo artefato da run.
@@ -378,6 +385,7 @@ class Registro:
         descricao: str | None,
         tags: dict | None,
         alias: str,
+        metricas_resumo: dict[str, float] | None,
     ) -> str | None:
         """Publica o Pipeline como `OutputModel` do ClearML.
 
@@ -396,6 +404,18 @@ class Registro:
             joblib.dump(self.pipeline_objeto, copia)
             modelo = OutputModel(task=self.clearml, name=nome_registrado, framework="scikit-learn")
             modelo.update_weights(weights_filename=str(copia))
+            for nome, valor in (metricas_resumo or {}).items():
+                try:
+                    valor_numerico = float(valor)
+                    if math.isfinite(valor_numerico):
+                        modelo.report_single_value(name=nome, value=valor_numerico)
+                except (TypeError, ValueError):
+                    continue
+                except Exception as erro:  # noqa: BLE001 - falha de logging não invalida o modelo
+                    _avisar(
+                        f"Métrica {nome!r} não foi anexada ao modelo ClearML "
+                        f"({erro!r}); o registro do Pipeline continua válido."
+                    )
             rotulos = [f"{chave}={valor}" for chave, valor in (tags or {}).items()]
             if alias:
                 rotulos.append(f"alias={alias}")

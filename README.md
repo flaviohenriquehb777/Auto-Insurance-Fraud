@@ -272,9 +272,11 @@ saídas com `dvc repro`.
 
 O **ClearML** é o backend remoto de tracking: cada run das Fases 4, 5 e 6 vira uma *Task* no
 projeto `Auto-Insurance-Fraud`, com parâmetros, métricas e artefatos anexados — inclusive o
-Pipeline campeão, publicado como `OutputModel`. O tracking é **fail-open**: sem credenciais (ou
-sem o pacote `clearml`), as runs caem no **MLflow local** (`sqlite:///mlflow.db`) e o notebook
-segue até o fim. É o que permite o notebook consolidado rodar sem token nenhum.
+Pipeline campeão, publicado como `OutputModel`, com um resumo das métricas de holdout também
+visível no modelo. O histórico completo e comparável continua nas Tasks. O tracking é
+**fail-open**: sem credenciais (ou sem o pacote `clearml`), as runs caem no **MLflow local**
+(`sqlite:///mlflow.db`) e o notebook segue até o fim. É o que permite o notebook consolidado
+rodar sem token nenhum.
 
 A automação roda **no GitHub Actions**, sem nada manual na máquina local:
 

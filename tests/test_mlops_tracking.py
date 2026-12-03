@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -121,6 +123,57 @@ def test_uploads_temporarios_esperam_conclusao() -> None:
 
     assert [item[0] for item in tarefa.artefatos] == ["resultado.json", "pipeline"]
     assert all(item[2] and item[3] for item in tarefa.artefatos)
+
+
+def test_registro_anexa_metricas_resumo_ao_modelo_clearml(monkeypatch) -> None:
+    class _ModeloFake:
+        def __init__(self, **kwargs) -> None:
+            self.kwargs = kwargs
+            self.metricas: list[tuple[str, float]] = []
+            self.tags: list[str] = []
+            self.pesos_existiam = False
+
+        def update_weights(self, weights_filename: str) -> None:
+            self.pesos_existiam = Path(weights_filename).is_file()
+
+        def report_single_value(self, name: str, value: float) -> None:
+            self.metricas.append((name, value))
+
+        def set_tags(self, tags: list[str]) -> None:
+            self.tags.extend(tags)
+
+    modelos: list[_ModeloFake] = []
+
+    def criar_modelo(**kwargs) -> _ModeloFake:
+        modelo = _ModeloFake(**kwargs)
+        modelo.id = "modelo-teste"
+        modelos.append(modelo)
+        return modelo
+
+    monkeypatch.setitem(
+        sys.modules, "clearml", SimpleNamespace(OutputModel=criar_modelo)
+    )
+    registro = mlops.Registro(
+        ativa=True,
+        uri="clearml:teste",
+        clearml=_TarefaFake(),
+        pipeline_objeto={"pipeline": "campeao"},
+    )
+
+    model_id = registro.registrar_modelo(
+        "campeao",
+        metricas_resumo={
+            "ROC AUC (holdout)": 0.9366,
+            "Resultado líquido @900 (R$)": 3_731_700.0,
+        },
+    )
+
+    assert model_id == "modelo-teste"
+    assert modelos[0].pesos_existiam
+    assert modelos[0].metricas == [
+        ("ROC AUC (holdout)", 0.9366),
+        ("Resultado líquido @900 (R$)", 3_731_700.0),
+    ]
 
 
 def test_registro_inativo_e_noop() -> None:
