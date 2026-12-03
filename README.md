@@ -34,6 +34,7 @@
 - [Tecnologias utilizadas](#tecnologias-utilizadas)
 - [Instalação e uso](#instalação-e-uso)
 - [Pipeline reproduzível com DVC](#pipeline-reproduzível-com-dvc)
+- [Tracking de experimentos e automação MLOps](#tracking-de-experimentos-e-automação-mlops)
 - [Uso do app: fila, escolha do sinistro e normalização](#uso-do-app-fila-escolha-do-sinistro-e-normalização)
 - [Publicação no GitHub Pages](#publicação-no-github-pages)
 - [Licença](#licença)
@@ -266,6 +267,25 @@ saídas com `dvc repro`.
 | Ganho do campeão sobre a regra atual | R$ 4.057.900,00 |
 
 </div>
+
+## Tracking de experimentos e automação MLOps
+
+O **ClearML** é o backend remoto de tracking: cada run das Fases 4, 5 e 6 vira uma *Task* no
+projeto `Auto-Insurance-Fraud`, com parâmetros, métricas e artefatos anexados — inclusive o
+Pipeline campeão, publicado como `OutputModel`. O tracking é **fail-open**: sem credenciais (ou
+sem o pacote `clearml`), as runs caem no **MLflow local** (`sqlite:///mlflow.db`) e o notebook
+segue até o fim. É o que permite o notebook consolidado rodar sem token nenhum.
+
+A automação roda **no GitHub Actions**, sem nada manual na máquina local:
+
+- **`.github/workflows/ci.yml`** — lint (`ruff`) e testes (`pytest`) a cada push/PR, **sem segredos**.
+- **`.github/workflows/mlops.yml`** — disparo manual (`Run workflow`): configura o ClearML a partir
+  dos secrets, executa os notebooks **04 → 05 → 06** (`jupytext --to notebook --execute`) e
+  commita os artefatos regenerados (`models/`, `reports/`, `notebooks/executed/`).
+
+As credenciais vivem **somente** em `Settings → Secrets and variables → Actions`
+(`CLEARML_API_ACCESS_KEY` e `CLEARML_API_SECRET_KEY`) — nunca no código ou no repositório. O passo
+a passo (nuvem e local) está no [runbook do ClearML](docs/mlops_clearml.md).
 
 ## Uso do app: fila, escolha do sinistro e normalização
 
