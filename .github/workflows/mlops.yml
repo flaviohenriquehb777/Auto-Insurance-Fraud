@@ -1,0 +1,83 @@
+name: MLOps — Treinar e publicar (ClearML)
+
+# Execução automática na nuvem: os experimentos das Fases 4, 5 e 6 sobem para o
+# ClearML a partir do runner do GitHub, sem nada de PowerShell na máquina local.
+# As credenciais vivem SOMENTE em Settings → Secrets and variables → Actions.
+#
+# Disparo manual (workflow_dispatch): o treino completo leva vários minutos e não
+# precisa rodar a cada push — o push continua coberto pelo `ci.yml` (lint + testes,
+# sem segredos).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  treinar-publicar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Instalar dependencias
+        run: uv sync --frozen --all-groups
+
+      - name: Configurar ClearML
+        env:
+          CLEARML_API_ACCESS_KEY: ${{ secrets.CLEARML_API_ACCESS_KEY }}
+          CLEARML_API_SECRET_KEY: ${{ secrets.CLEARML_API_SECRET_KEY }}
+        run: |
+          if [ -z "${CLEARML_API_ACCESS_KEY}" ] || [ -z "${CLEARML_API_SECRET_KEY}" ]; then
+            echo "::error::Segredos CLEARML_API_ACCESS_KEY/CLEARML_API_SECRET_KEY ausentes. Configure em Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          # `~/clearml.conf` (HOME, não ~/.clearml) é o que o SDK do ClearML lê.
+          printf 'api {\n  api_server: https://api.clear.ml\n  web_server: https://app.clear.ml\n  files_server: https://files.clear.ml\n  credentials {\n    "access_key" = "%s"\n    "secret_key" = "%s"\n  }\n}\n' \
+            "${CLEARML_API_ACCESS_KEY}" "${CLEARML_API_SECRET_KEY}" > ~/clearml.conf
+          # Além do arquivo, exportar as variáveis: `quilha.mlops.credenciais_presentes()`
+          # lê o ambiente para decidir entre ClearML e o MLflow local.
+          {
+            echo "CLEARML_API_ACCESS_KEY=${CLEARML_API_ACCESS_KEY}"
+            echo "CLEARML_API_SECRET_KEY=${CLEARML_API_SECRET_KEY}"
+          } >> "$GITHUB_ENV"
+
+      - name: Confirmar destino do tracking
+        run: |
+          uv run python -c "from quilha.mlops import configurar_tracking, credenciais_presentes; print('credenciais:', credenciais_presentes()); print('tracking:', configurar_tracking())"
+          test "$(uv run python -c 'from quilha.mlops import credenciais_presentes; print(credenciais_presentes())')" = "True"
+
+      - name: Executar notebooks da fase (04 -> 05 -> 06)
+        run: |
+          uv run jupytext --to notebook --execute notebooks/clean/04_modelagem.py -o notebooks/executed/04_modelagem.ipynb
+          uv run jupytext --to notebook --execute notebooks/clean/05_avaliacao.py -o notebooks/executed/05_avaliacao.ipynb
+          uv run jupytext --to notebook --execute notebooks/clean/06_consolidado.py -o 06_consolidado.ipynb
+
+      - name: Commitar artefatos publicados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add models reports notebooks/executed
+          if git diff --cached --quiet; then
+            echo "Sem mudancas nos artefatos publicados."
+          else
+            git commit -m "chore(mlops): republica artefatos das fases 4-6"
+            git push
+          fi

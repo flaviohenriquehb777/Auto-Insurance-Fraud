@@ -1,9 +1,15 @@
 # Runbook — ClearML (tracking de experimentos)
 
 **Projeto:** Detecção de fraude em sinistros de automóvel — Quilha Seguros
-**Objetivo:** enviar as runs da fase (experimento `quilha-fraude-fase4`) para o ClearML,
+**Objetivo:** enviar as runs das fases (experimento `quilha-fraude-fase4`) para o ClearML,
 mantendo a degradação limpa — sem credencial, o treino continua rodando no MLflow local
 (SQLite em `mlflow.db`).
+
+> **Caminho padrão, sem PowerShell:** o treino roda no **GitHub Actions**
+> ([`.github/workflows/mlops.yml`](../.github/workflows/mlops.yml)), disparado por
+> `workflow_dispatch`. As credenciais do ClearML vivem **somente** em
+> `Settings → Secrets and variables → Actions`. O passo a passo manual continua
+> disponível abaixo apenas para **desenvolvimento local**.
 
 ---
 
@@ -12,21 +18,18 @@ mantendo a degradação limpa — sem credencial, o treino continua rodando no M
 ClearML, GitHub Secrets e GitHub Actions são ferramentas diferentes, com trabalhos
 diferentes. Confundir as três é o erro mais comum:
 
-| Ferramenta | Para que serve | Necessária para levar experimentos ao ClearML? |
+| Ferramenta | Para que serve | Papel neste projeto |
 |---|---|---|
-| **ClearML** | Servidor de tracking na nuvem (Tasks, métricas, artefatos) | **Sim** — é o destino |
-| **GitHub Secrets** | Guardar credenciais para o CI | **Não** — só se o treino rodar na nuvem |
-| **GitHub Actions** | Rodar código automaticamente no push | **Não** — o treino roda local |
-
-Não há passo nenhum no lado do GitHub: o ClearML autentica por credenciais de API,
-não por GitHub App.
+| **ClearML** | Servidor de tracking na nuvem (Tasks, métricas, artefatos) | **Destino** das runs |
+| **GitHub Secrets** | Guardar credenciais para o CI | **Onde as chaves vivem** — nunca no código, nunca no PowerShell |
+| **GitHub Actions** | Rodar código automaticamente no runner | **Executa os notebooks 04 → 05 → 06** e publica no ClearML |
 
 ### Aviso técnico que muda o planejamento
 
 O ClearML **não sincroniza runs entre servidores**. As runs já gravadas no `mlflow.db`
 local (ou em qualquer outro backend) **não sobem sozinhas** para o ClearML. Levar
 histórico existente exige **re-executar** o código com as credenciais do ClearML no
-ambiente — a mesma regra que valia para qualquer backend de tracking.
+ambiente — o que o `mlops.yml` faz no runner, a cada disparo.
 
 ---
 
@@ -39,35 +42,57 @@ sem elas, cai no SQLite local (`sqlite:///mlflow.db`).
 - `CLEARML_API_ACCESS_KEY`
 - `CLEARML_API_SECRET_KEY`
 
-Para a hospedagem da ClearML, configure também os endereços dos serviços:
+O `mlops.yml` preenche as duas de dois modos complementares: grava o `~/clearml.conf`
+(o SDK lê esse arquivo) **e** exporta as variáveis via `$GITHUB_ENV` (é `credenciais_presentes()`
+que decide o destino). Os hosts do ClearML hospedado já vão no `~/clearml.conf`.
 
-- `CLEARML_API_HOST=https://api.clear.ml`
-- `CLEARML_WEB_HOST=https://app.clear.ml`
-- `CLEARML_FILES_HOST=https://files.clear.ml`
-
-As credenciais devem ser definidas **somente na sessão do terminal aberta dentro deste
-projeto**. Não as grave no escopo `User` ou `Machine` do Windows: variáveis persistentes
-são herdadas pelos outros projetos e podem enviar runs ao servidor/projeto errado. Os
-valores nunca devem aparecer no código ou no Git.
+As credenciais nunca devem aparecer no código, no Git ou em variáveis persistentes do
+Windows (`User`/`Machine`) — variáveis persistentes são herdadas por outros projetos e
+podem enviar runs ao servidor/projeto errado.
 
 O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
 (`Auto-Insurance-Fraud`), o mesmo workspace do ClearML.
 
 ---
 
-## Passo a passo
+## Caminho recomendado — GitHub Actions (sem PowerShell)
 
-### Parte 1 — ClearML (servidor e credenciais)
+### Configuração (uma única vez)
 
-1. Acesse `app.clear.ml` (servidor ClearML) ou o servidor da sua organização.
-2. Perfil → **Settings → Workspace → API Credentials** → **Create new credentials**
-   (nome sugerido: `quilha-tracking`).
-3. Copie **Access Key** e **Secret Key**. O valor não é reexibido — guarde no gerenciador
-   de segredos, nunca em arquivo versionado.
+1. Acesse `app.clear.ml` → Perfil → **Settings → Workspace → API Credentials** →
+   **Create new credentials** (nome sugerido: `quilha-tracking`).
+2. Copie **Access Key** e **Secret Key** (o valor não é reexibido).
+3. No repositório: **Settings → Secrets and variables → Actions → New repository secret**
+   e cadastre os dois segredos, com estes nomes exatos:
+   - `CLEARML_API_ACCESS_KEY`
+   - `CLEARML_API_SECRET_KEY`
 
-### Parte 2 — Variáveis de ambiente (somente no terminal deste projeto)
+### Execução
 
-4. Abra um PowerShell na raiz do repositório e defina as variáveis apenas para essa
+4. Em **Actions**, selecione **MLOps — Treinar e publicar (ClearML)** → **Run workflow**.
+5. O job executa, no runner do GitHub:
+   - `uv sync --frozen --all-groups`;
+   - a etapa **Configure ClearML** (gera `~/clearml.conf` e exporta as variáveis);
+   - **Confirmação do destino** (`configurar_tracking()` deve devolver `clearml`; falha rápido se os segredos faltarem);
+   - os notebooks **04 → 05 → 06** via `jupytext --to notebook --execute`;
+   - **commit dos artefatos** regenerados (`models/`, `reports/`, `notebooks/executed/`).
+6. Confirme as Tasks em `app.clear.ml`, no projeto `Auto-Insurance-Fraud` — parâmetros,
+   métricas e artefatos ficam anexados à Task, e o Pipeline campeão aparece como
+   `OutputModel`.
+
+Se os segredos não estiverem cadastrados, o job **falha de imediato** com uma mensagem
+apontando `Settings → Secrets and variables → Actions` (em vez de cair silenciosamente no
+MLflow local).
+
+---
+
+## Caminho local — desenvolvimento (opcional)
+
+Só use isto para rodar na própria máquina. O caminho recomendado acima não exige nada disto.
+
+### Parte 1 — Variáveis de ambiente (somente no terminal deste projeto)
+
+1. Abra um PowerShell na raiz do repositório e defina as variáveis apenas para essa
    sessão. Não use `[Environment]::SetEnvironmentVariable(..., 'User')`.
 
    ```powershell
@@ -83,7 +108,7 @@ O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
    Remove-Variable secretSeguro, secretPtr
    ```
 
-5. Configure os hosts do ClearML hospedado na mesma sessão:
+2. Configure os hosts do ClearML hospedado na mesma sessão:
 
    ```powershell
    $protocolo = 'https://'
@@ -93,12 +118,7 @@ O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
    Remove-Variable protocolo
    ```
 
-6. Execute os comandos de treino somente nesse terminal. Ao fechá-lo, as variáveis da
-   sessão deixam de existir. Para trocar de projeto, abra outro terminal.
-
-### Parte 3 — Verificação
-
-7. Confirme que o código saiu do local e aponta para o ClearML:
+3. Para validar que o código saiu do local:
 
    ```powershell
    uv run python -c "from quilha.mlops import configurar_tracking, credenciais_presentes; print(credenciais_presentes()); print(configurar_tracking())"
@@ -107,18 +127,15 @@ O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
    Esperado: `True` e `('clearml', False)`. Sem credenciais, o resultado é `False` e
    `('sqlite:///...', True)`.
 
-8. Rode o notebook/treino e confirme a Task em `app.clear.ml`, no projeto
-   `Auto-Insurance-Fraud` — parâmetros, métricas e artefatos ficam anexados à Task, e o
-   Pipeline campeão aparece como `OutputModel`.
+4. Rode os notebooks da fase no terminal com as variáveis definidas:
 
-### Parte 4 — GitHub (somente se um dia treinarmos na nuvem)
+   ```powershell
+   uv run jupytext --to notebook --execute notebooks/clean/04_modelagem.py -o notebooks/executed/04_modelagem.ipynb
+   uv run jupytext --to notebook --execute notebooks/clean/05_avaliacao.py   -o notebooks/executed/05_avaliacao.ipynb
+   uv run jupytext --to notebook --execute notebooks/clean/06_consolidado.py -o 06_consolidado.ipynb
+   ```
 
-9. **Não é necessário agora.** GitHub Secrets + Actions só entram se o treino for
-   executado automaticamente no push. Como o treino precisa da base (6,57 MB) e leva
-   ~30 min, isso é caro e desnecessário — o `ci.yml` do projeto faz lint + testes, que
-   é o escopo correto de CI. Se um dia for preciso:
-   `Settings → Secrets and variables → Actions → New repository secret`, com os dois
-   nomes acima.
+   Ao fechar o terminal, as variáveis da sessão deixam de existir.
 
 ---
 
@@ -126,7 +143,8 @@ O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
 
 | Sintoma | Causa provável | Ação |
 |---|---|---|
-| `credenciais_presentes()` devolve `False` | Variáveis não definidas nesta sessão | Definir as variáveis no terminal do Quilha |
+| Workflow falha com `Segredos CLEARML_API_* ausentes` | Segredos não cadastrados no repositório | Settings → Secrets and variables → Actions |
+| `credenciais_presentes()` devolve `False` (local) | Variáveis não definidas nesta sessão | Definir as variáveis no terminal do Quilha |
 | Aviso "Credenciais do ClearML ausentes" no treino | Faltou uma das duas variáveis | Conferir nome e valor das duas |
 | Aviso "ClearML indisponível (...)" | Host ausente/incorreto, pacote `clearml` ausente ou rede bloqueada | Conferir os três hosts, o pacote (`uv sync --all-groups`) e a configuração do ClearML |
 | `401`/`403` ao logar | Credenciais incorretas ou revogadas | Gerar novamente em Settings → Workspace → API Credentials |
@@ -136,8 +154,9 @@ O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
 
 ## Regra de segurança
 
-- Credenciais somente em variáveis de ambiente **da sessão do projeto**; nunca no escopo
-  persistente `User`/`Machine`, em código ou no repositório.
+- **Credenciais somente em GitHub Secrets** (caminho de nuvem) ou em variáveis de ambiente
+  **da sessão do terminal** (caminho local). Nunca no escopo persistente `User`/`Machine`,
+  em código ou no repositório.
 - Feche o terminal do projeto ao terminar para remover as variáveis da sessão.
 - O `mlflow.db`, o `mlartifacts/` e o `clearml.conf` já estão no `.gitignore`.
 - Rotacione as chaves de API periodicamente (Settings → Workspace → API Credentials).
