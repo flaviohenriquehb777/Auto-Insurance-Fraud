@@ -280,8 +280,9 @@ A automação roda **no GitHub Actions**, sem nada manual na máquina local:
 
 - **`.github/workflows/ci.yml`** — lint (`ruff`) e testes (`pytest`) a cada push/PR, **sem segredos**.
 - **`.github/workflows/mlops.yml`** — disparo manual (`Run workflow`): configura o ClearML a partir
-  dos secrets, executa os notebooks **04 → 05 → 06** (`jupytext --to notebook --execute`) e
-  commita os artefatos regenerados (`models/`, `reports/`, `notebooks/executed/`).
+  dos secrets, executa os notebooks **04 → 05 → 06** (`jupytext --to notebook --execute`) e publica
+  as saídas do run como artefato do Actions. Os experimentos sobem para o ClearML; o artefato
+  auditado (`models/pipeline_fraude.joblib`) é **congelado** e **não** é sobrescrito pelo CI.
 
 As credenciais vivem **somente** em `Settings → Secrets and variables → Actions`
 (`CLEARML_API_ACCESS_KEY` e `CLEARML_API_SECRET_KEY`) — nunca no código ou no repositório. O passo
