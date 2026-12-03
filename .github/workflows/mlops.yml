@@ -4,15 +4,16 @@ name: MLOps — Treinar e publicar (ClearML)
 # ClearML a partir do runner do GitHub, sem nada de PowerShell na máquina local.
 # As credenciais vivem SOMENTE em Settings → Secrets and variables → Actions.
 #
+# O artefato auditado (`models/pipeline_fraude.joblib`, com hash e números fixados
+# nos testes) é CONGELADO: este run treina e loga no ClearML, mas nunca o
+# sobrescreve no repositório. As saídas do run ficam como artefato do Actions.
+#
 # Disparo manual (workflow_dispatch): o treino completo leva vários minutos e não
 # precisa rodar a cada push — o push continua coberto pelo `ci.yml` (lint + testes,
 # sem segredos).
 
 on:
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -73,14 +74,12 @@ jobs:
           uv run jupytext --to notebook --execute notebooks/clean/05_avaliacao.py -o notebooks/executed/05_avaliacao.ipynb
           uv run jupytext --to notebook --execute notebooks/clean/06_consolidado.py -o 06_consolidado.ipynb
 
-      - name: Commitar artefatos publicados
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add models reports notebooks/executed
-          if git diff --cached --quiet; then
-            echo "Sem mudancas nos artefatos publicados."
-          else
-            git commit -m "chore(mlops): republica artefatos das fases 4-6"
-            git push
-          fi
+      - name: Publicar evidencias do run
+        uses: actions/upload-artifact@v4
+        with:
+          name: treino-fases-4-6
+          path: |
+            notebooks/executed
+            reports
+            models
+          if-no-files-found: warn

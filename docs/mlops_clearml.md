@@ -75,7 +75,11 @@ O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
    - a etapa **Configure ClearML** (gera `~/clearml.conf` e exporta as variáveis);
    - **Confirmação do destino** (`configurar_tracking()` deve devolver `clearml`; falha rápido se os segredos faltarem);
    - os notebooks **04 → 05 → 06** via `jupytext --to notebook --execute`;
-   - **commit dos artefatos** regenerados (`models/`, `reports/`, `notebooks/executed/`).
+   - a publicação das saídas do run como **artefato do Actions** (`notebooks/executed/`, `reports/`, `models/`).
+
+   O CI **não** commita esses arquivos: o artefato auditado `models/pipeline_fraude.joblib`
+   (hash e números fixados nos testes) é **congelado**, e o retreino no runner serve para
+   popular o ClearML — não para trocar o artefato auditado.
 6. Confirme as Tasks em `app.clear.ml`, no projeto `Auto-Insurance-Fraud` — parâmetros,
    métricas e artefatos ficam anexados à Task, e o Pipeline campeão aparece como
    `OutputModel`.
