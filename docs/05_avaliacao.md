@@ -412,7 +412,7 @@ vêm das Fases 2 a 4; das Perguntas 4 e 5, desta fase.
 | 10 | Contingência para `boletim_ocorrencia` e confirmação do atributo morto | Concluído — perda R$ 325.500/mês; `fim_de_semana` 18º/18 |
 | 11 | Revisão do processo (5.2) e próximos passos (5.3) com gatilhos numéricos | Concluído — §9, plano de monitoramento |
 | 12 | Quadro de Respostas preenchido, conferido contra o notebook | Concluído — 24/24 campos; §10 + CSV |
-| 13 | Notebook roda sem credenciais; `ruff` e `pytest` verdes | Concluído — execução limpa; `ALL CHECKS PASSED`; **57 passed** (7 em `test_avaliacao.py`) |
+| 13 | Notebook roda sem credenciais; `ruff` e `pytest` verdes | Concluído — execução limpa; `ALL CHECKS PASSED`; **173 passed** (7 em `test_avaliacao.py`) |
 
 **Garantias de qualidade (saída real):**
 
@@ -420,8 +420,8 @@ vêm das Fases 2 a 4; das Perguntas 4 e 5, desta fase.
 $ .\.venv\Scripts\ruff.exe check src tests
 All checks passed!
 
-$ .\.venv\Scripts\python.exe -m pytest -q
-57 passed
+$ uv run pytest -q
+173 passed
 ```
 
 **Conclusão da Fase 5:** Partes 0 a 8 concluídas. A Fase 5 **não treina modelo** — ela converte o
