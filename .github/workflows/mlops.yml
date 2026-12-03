@@ -5,8 +5,10 @@ name: MLOps — Treinar e publicar (ClearML)
 # As credenciais vivem SOMENTE em Settings → Secrets and variables → Actions.
 #
 # O artefato auditado (`models/pipeline_fraude.joblib`, com hash e números fixados
-# nos testes) é CONGELADO: este run treina e loga no ClearML, mas nunca o
-# sobrescreve no repositório. As saídas do run ficam como artefato do Actions.
+# nos testes) é CONGELADO. A Fase 4 treina e publica o experimento no ClearML; as
+# Fases 5 e 6 AUDITAM o artefato congelado (o release), não o modelo recém-treinado
+# no runner. Por isso o workflow restaura `models/` e `reports/` ao estado
+# versionado entre o treino e a auditoria: nenhum número auditado é alterado.
 #
 # Disparo manual (workflow_dispatch): o treino completo leva vários minutos e não
 # precisa rodar a cada push — o push continua coberto pelo `ci.yml` (lint + testes,
@@ -68,18 +70,25 @@ jobs:
       - name: Registrar kernel do Jupyter
         run: uv run python -m ipykernel install --user --name quilha --display-name "Python (quilha)"
 
-      - name: Executar notebooks da fase (04 -> 05 -> 06)
+      - name: Executar notebook 04 (treino do campeão -> ClearML)
+        run: uv run jupytext --to notebook --execute notebooks/clean/04_modelagem.py -o notebooks/executed/04_modelagem.ipynb
+
+      - name: Restaurar o artefato auditado congelado (release)
+        # As Fases 5 e 6 AUDITAM o artefato congelado, não o modelo recém-treinado:
+        # restaurar `models/` e `reports/` ao estado versionado garante que a
+        # auditoria rode sempre sobre o release e que nenhum número auditado mude.
+        run: git checkout -- models reports
+
+      - name: Executar notebooks da auditoria (05 -> 06)
         run: |
-          uv run jupytext --to notebook --execute notebooks/clean/04_modelagem.py -o notebooks/executed/04_modelagem.ipynb
           uv run jupytext --to notebook --execute notebooks/clean/05_avaliacao.py -o notebooks/executed/05_avaliacao.ipynb
           uv run jupytext --to notebook --execute notebooks/clean/06_consolidado.py -o 06_consolidado.ipynb
 
       - name: Publicar evidencias do run
         uses: actions/upload-artifact@v4
         with:
-          name: treino-fases-4-6
+          name: evidencias-fases-4-6
           path: |
             notebooks/executed
             reports
-            models
           if-no-files-found: warn
