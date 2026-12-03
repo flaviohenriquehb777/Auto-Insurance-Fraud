@@ -64,6 +64,9 @@ jobs:
           uv run python -c "from quilha.mlops import configurar_tracking, credenciais_presentes; print('credenciais:', credenciais_presentes()); print('tracking:', configurar_tracking())"
           test "$(uv run python -c 'from quilha.mlops import credenciais_presentes; print(credenciais_presentes())')" = "True"
 
+      - name: Registrar kernel do Jupyter
+        run: uv run python -m ipykernel install --user --name quilha --display-name "Python (quilha)"
+
       - name: Executar notebooks da fase (04 -> 05 -> 06)
         run: |
           uv run jupytext --to notebook --execute notebooks/clean/04_modelagem.py -o notebooks/executed/04_modelagem.ipynb
