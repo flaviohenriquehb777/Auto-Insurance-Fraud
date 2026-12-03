@@ -417,12 +417,14 @@ Todos passaram conforme esperado.
 | 1 | Fila do mês com o mês de teste | (demonstração automática, holdout ago/2026) | ✅ 11.904 sinistros, `k=891`, 201 fraudes nas 891 primeiras posições (22,56%) |
 | 2 | Valor e governança | — | ✅ Política R$ 3.731.700, regra atual −R$ 326.200, ganho R$ 4.057.900, IC 95% [R$ 3.537.100; R$ 4.665.500] |
 | 3 | Sinistro individual — explicação SHAP | — | ✅ Gráfico de contribuições renderizado; valor esperado em pt-BR |
-| 4 | Upload com erros (fail closed) | `lote_teste_uat.csv` (44 linhas, 4 inválidas) | ✅ Lote recusado; 4 erros exibidos com linha, campo, valor e motivo |
+| 4 | Upload com erros (fail closed) | `lote_teste_uat.csv` (46 linhas, 3 inválidas) | ✅ Lote recusado; 3 erros exibidos com linha, campo, valor e motivo |
 | 5 | Upload válido (caminho feliz) | `lote_teste_uat_valido.csv` (40 linhas) | ✅ Pontuação e ordenação; `k=3` (proporcional); fila exportável em CSV |
 
 Os arquivos de teste sintéticos (`data/raw/lote_teste_uat.csv` e
 `data/raw/lote_teste_uat_valido.csv`) foram gerados localmente com `random.seed(42)` e
-**não** são versionados (ficam em `data/raw/`, cujo conteúdo é ignorado pelo Git).
+**são versionados**: ficam em `data/raw/`, pasta que o `.gitignore` **não** exclui — só
+`data/interim/` e `data/processed/` são ignoradas. Versioná-los permite repor o UAT
+(sem credencial e sem geração manual) em qualquer clone do repositório.
 
 ***
 
