@@ -74,12 +74,16 @@ O projeto de destino é fixado em `quilha.mlops.PROJETO_CLEARML`
    - `uv sync --frozen --all-groups`;
    - a etapa **Configure ClearML** (gera `~/clearml.conf` e exporta as variáveis);
    - **Confirmação do destino** (`configurar_tracking()` deve devolver `clearml`; falha rápido se os segredos faltarem);
-   - os notebooks **04 → 05 → 06** via `jupytext --to notebook --execute`;
-   - a publicação das saídas do run como **artefato do Actions** (`notebooks/executed/`, `reports/`, `models/`).
+   - o notebook **04** (treino do campeão) via `jupytext --to notebook --execute`;
+   - a **restauração do artefato auditado congelado** (`git checkout -- models reports`): as
+     fases 5 e 6 auditam o release, não o modelo recém-treinado no runner;
+   - os notebooks **05 → 06** (auditoria) via `jupytext --to notebook --execute`;
+   - a publicação das saídas do run como **artefato do Actions** (`notebooks/executed/`, `reports/`).
 
    O CI **não** commita esses arquivos: o artefato auditado `models/pipeline_fraude.joblib`
    (hash e números fixados nos testes) é **congelado**, e o retreino no runner serve para
-   popular o ClearML — não para trocar o artefato auditado.
+   popular o ClearML — não para trocar o artefato auditado. A restauração intermediária
+   garante que a auditoria das fases 5 e 6 rode sempre sobre esse release.
 6. Confirme as Tasks em `app.clear.ml`, no projeto `Auto-Insurance-Fraud` — parâmetros,
    métricas e artefatos ficam anexados à Task, e o Pipeline campeão aparece como
    `OutputModel`.
